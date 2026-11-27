@@ -1,1 +1,1 @@
-export {}
+export { generateTypes, pascal } from './generate'

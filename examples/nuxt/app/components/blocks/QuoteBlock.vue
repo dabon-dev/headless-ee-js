@@ -1,5 +1,7 @@
 <script setup lang="ts">
-defineProps<{ fields: { quote: string | null } }>()
+import type { QuoteBlock } from '~~/types/headless-ee'
+
+defineProps<{ fields: QuoteBlock['fields'] }>()
 </script>
 
 <template>

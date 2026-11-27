@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import type { Block, Entry, Related } from '@headless-ee/core'
+import type { PagesEntry } from '~~/types/headless-ee'
 
-// Loose until codegen generates the site's real types
-type PageEntry = Entry<string, { page_builder?: Block[]; related_pages?: Related[] }>
-
-defineProps<{ entry: PageEntry }>()
+defineProps<{ entry: PagesEntry }>()
 </script>
 
 <template>
   <main>
-    <Blocks :blocks="entry.fields.page_builder ?? []" />
+    <Blocks :blocks="entry.fields.page_builder" />
 
-    <nav v-if="entry.fields.related_pages?.length" class="related">
+    <nav v-if="entry.fields.related_pages.length" class="related">
       <h3>Related</h3>
-      <NuxtLink v-for="rel in entry.fields.related_pages" :key="rel.id" :to="rel.path ?? '#'">{{ rel.title }}</NuxtLink>
+      <NuxtLink v-for="rel in entry.fields.related_pages" :key="rel.id ?? rel.url_title" :to="rel.path ?? '#'">{{ rel.title }}</NuxtLink>
     </nav>
   </main>
 </template>

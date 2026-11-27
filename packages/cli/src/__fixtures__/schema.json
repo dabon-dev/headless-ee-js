@@ -1,0 +1,143 @@
+{
+  "contract_version": "1.0",
+  "addon_version": "0.1.0",
+  "site": "default_site",
+  "frontend_url": "http://localhost:3000",
+  "channels": [
+    {
+      "name": "pages",
+      "title": "Pages",
+      "url_pattern": "/pages/{url_title}",
+      "fields": [
+        "summary",
+        "page_builder",
+        "related_pages"
+      ]
+    }
+  ],
+  "fields": {
+    "card_body": {
+      "fieldtype": "rte",
+      "label": "Card body",
+      "instructions": null,
+      "required": false
+    },
+    "card_image": {
+      "fieldtype": "file",
+      "label": "Card image",
+      "instructions": null,
+      "required": false
+    },
+    "card_title": {
+      "fieldtype": "text",
+      "label": "Card title",
+      "instructions": null,
+      "required": false
+    },
+    "hero_heading": {
+      "fieldtype": "text",
+      "label": "Hero heading",
+      "instructions": null,
+      "required": false
+    },
+    "hero_style": {
+      "fieldtype": "select",
+      "label": "Hero style",
+      "instructions": null,
+      "required": false,
+      "options": [
+        "light",
+        "dark"
+      ],
+      "multiple": false
+    },
+    "page_builder": {
+      "fieldtype": "fluid_field",
+      "label": "Page builder",
+      "instructions": null,
+      "required": false,
+      "blocks": [
+        {
+          "type": "hero",
+          "source": "group"
+        },
+        {
+          "type": "card",
+          "source": "group"
+        },
+        {
+          "type": "spec_table",
+          "source": "group"
+        },
+        {
+          "type": "quote",
+          "source": "field"
+        }
+      ]
+    },
+    "quote": {
+      "fieldtype": "textarea",
+      "label": "Quote",
+      "instructions": null,
+      "required": false
+    },
+    "related_pages": {
+      "fieldtype": "relationship",
+      "label": "Related pages",
+      "instructions": null,
+      "required": false,
+      "channels": [
+        "pages"
+      ],
+      "limit": 3
+    },
+    "spec_rows": {
+      "fieldtype": "grid",
+      "label": "Spec rows",
+      "instructions": null,
+      "required": false,
+      "columns": {
+        "spec_label": {
+          "fieldtype": "text",
+          "label": "Label",
+          "required": true
+        },
+        "spec_value": {
+          "fieldtype": "text",
+          "label": "Value",
+          "required": false
+        }
+      }
+    },
+    "summary": {
+      "fieldtype": "textarea",
+      "label": "Summary",
+      "instructions": null,
+      "required": false
+    }
+  },
+  "field_groups": {
+    "card": {
+      "label": "Card",
+      "fields": [
+        "card_title",
+        "card_body",
+        "card_image"
+      ]
+    },
+    "hero": {
+      "label": "Hero",
+      "fields": [
+        "hero_heading",
+        "hero_style"
+      ]
+    },
+    "spec_table": {
+      "label": "Spec table",
+      "fields": [
+        "spec_rows"
+      ]
+    }
+  },
+  "errors": []
+}

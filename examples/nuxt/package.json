@@ -7,12 +7,17 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "codegen": "headless-ee codegen --out types/headless-ee.d.ts",
+    "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@headless-ee/core": "*",
     "nuxt": "^4.7.0",
     "vue": "^3.5.45",
-    "vue-router": "^5.4.0",
-    "@headless-ee/core": "*"
+    "vue-router": "^5.4.0"
+  },
+  "devDependencies": {
+    "vue-tsc": "^2.1.10"
   }
 }

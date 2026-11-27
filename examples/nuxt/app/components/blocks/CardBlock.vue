@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import type { RichText, File } from '@headless-ee/core'
-defineProps<{
-  fields: {
-    card_title: string | null
-    card_body: RichText | null
-    card_image: File | null
-  }
-}>()
+import type { CardBlock } from '~~/types/headless-ee'
+
+defineProps<{ fields: CardBlock['fields'] }>()
 </script>
 
 <template>

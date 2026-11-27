@@ -1,5 +1,7 @@
 <script setup lang="ts">
-defineProps<{ fields: { hero_heading: string | null; hero_style: 'light' | 'dark' | null } }>()
+import type { HeroBlock } from '~~/types/headless-ee'
+
+defineProps<{ fields: HeroBlock['fields'] }>()
 </script>
 
 <template>

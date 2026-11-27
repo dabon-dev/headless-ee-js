@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import type { GridRow } from '@headless-ee/core'
-defineProps<{
-  fields: { spec_rows: GridRow<{ spec_label: string | null; spec_value: string | null }>[] }
-}>()
+import type { SpecTableBlock } from '~~/types/headless-ee'
+
+defineProps<{ fields: SpecTableBlock['fields'] }>()
 </script>
 
 <template>
