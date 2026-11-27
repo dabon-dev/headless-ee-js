@@ -1,0 +1,25 @@
+{
+  "name": "headless-ee-js",
+  "private": true,
+  "description": "Open-source JS packages for the Headless EE ExpressionEngine add-on",
+  "license": "MIT",
+  "workspaces": [
+    "packages/core",
+    "packages/vue",
+    "packages/cli",
+    "examples/nuxt"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -b packages/core packages/vue packages/cli"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@headless-ee/vue",
+  "version": "0.0.0",
+  "description": "Vue components (Blocks renderer, registry) for Headless EE",
+  "license": "MIT",
+  "type": "module",
+  "files": ["dist"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean"
+  }
+}

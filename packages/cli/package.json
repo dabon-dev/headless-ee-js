@@ -1,0 +1,14 @@
+{
+  "name": "@headless-ee/cli",
+  "version": "0.0.0",
+  "description": "Codegen CLI: generate TypeScript types from a Headless EE schema",
+  "license": "MIT",
+  "type": "module",
+  "files": ["dist"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean"
+  }
+}
