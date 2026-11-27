@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Blocks } from '@headless-ee/vue'
 import type { PagesEntry } from '~~/types/headless-ee'
 
 defineProps<{ entry: PagesEntry }>()

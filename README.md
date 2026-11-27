@@ -22,6 +22,24 @@ npx headless-ee codegen --endpoint "https://cms.example.com/index.php?ACT=45" --
 
 This writes one interface per block (`CardBlock`), Grid row (`SpecRowsRow`) and channel entry (`PagesEntry`), plus `AnyBlock`, `AnyEntry`, `BlockTypes` and `ChannelEntries` maps. Pass them to the client (`client.resolve<AnyEntry>(path)`) and use them as component props (`defineProps<{ fields: CardBlock['fields'] }>()`). Codegen refuses to run if the schema reports content-model errors, such as two block types with the same name.
 
+## Rendering blocks (Vue / Nuxt)
+
+```ts
+// blocks.ts
+import { defineBlocks } from '@headless-ee/vue'
+import type { BlockTypes } from './types/headless-ee'
+export const blocks = defineBlocks<BlockTypes>({ card: CardBlock, hero: HeroBlock })
+
+// plugin (Nuxt: plugins/headless-ee.ts)
+nuxtApp.vueApp.use(HeadlessEE, { blocks })
+```
+
+```vue
+<Blocks :blocks="entry.fields.page_builder" />
+```
+
+Each block component receives the block's `fields` as a prop (`defineProps<{ fields: CardBlock['fields'] }>()`). A block type with no component shows a visible placeholder in development and renders nothing in production. Use the `#missing="{ block }"` slot to customise this. Because the registry is typed against `BlockTypes`, a misspelled block name or a component with the wrong `fields` fails type-checking.
+
 ## Development
 
 ```bash

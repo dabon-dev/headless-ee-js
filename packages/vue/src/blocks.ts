@@ -1,0 +1,112 @@
+import {
+  defineComponent,
+  h,
+  inject,
+  type App,
+  type Component,
+  type InjectionKey,
+  type PropType,
+  type VNode,
+} from 'vue'
+import type { Block } from '@headless-ee/core'
+
+/** A component that renders one block. It receives the block's `fields` as a prop. */
+export type BlockComponent<TBlock extends Block = Block> = Component<{ fields: TBlock['fields'] }>
+
+/** A map of block type name → block type, e.g. the generated `BlockTypes` interface. */
+export type BlockMap<T> = { [K in keyof T]: Block }
+
+/** Block type name → component. Every key is optional; missing types use the fallback. */
+export type BlockRegistry<TBlocks extends BlockMap<TBlocks> = Record<string, Block>> = {
+  [K in keyof TBlocks]?: BlockComponent<TBlocks[K]>
+}
+
+/**
+ * Defines a typed block registry. Pass the generated `BlockTypes` map so a misspelled
+ * block name, or a component whose `fields` prop doesn't match, fails type-checking:
+ *
+ *   import type { BlockTypes } from './types/headless-ee'
+ *   export const blocks = defineBlocks<BlockTypes>({ card: CardBlock, hero: HeroBlock })
+ */
+export function defineBlocks<TBlocks extends BlockMap<TBlocks> = Record<string, Block>>(
+  registry: BlockRegistry<TBlocks>,
+): BlockRegistry<TBlocks> {
+  return registry
+}
+
+export const registryKey: InjectionKey<BlockRegistry> = Symbol('headless-ee:blocks')
+
+export interface HeadlessEEPluginOptions {
+  blocks: BlockRegistry<any>
+}
+
+/** App-wide registry, so `<Blocks>` doesn't need a `registry` prop everywhere. */
+export const HeadlessEE = {
+  install(app: App, options: HeadlessEEPluginOptions) {
+    app.provide(registryKey, options.blocks as BlockRegistry)
+  },
+}
+
+const isDev = (): boolean => {
+  const meta = import.meta as ImportMeta & { env?: { DEV?: boolean } }
+  if (typeof meta.env?.DEV === 'boolean') return meta.env.DEV
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+  return proc?.env?.NODE_ENV !== 'production'
+}
+
+/**
+ * Renders a list of Fluid blocks with the components in the registry.
+ *
+ *   <Blocks :blocks="entry.fields.page_builder" />
+ *
+ * Blocks without a component render the `missing` slot if given; otherwise a visible
+ * placeholder in development and nothing in production.
+ */
+export const Blocks = defineComponent({
+  name: 'Blocks',
+  props: {
+    blocks: { type: Array as PropType<readonly Block[]>, required: true },
+    /** Overrides the registry installed with the HeadlessEE plugin. */
+    registry: { type: Object as PropType<BlockRegistry<any>>, default: undefined },
+    /** Show placeholders for missing components. Defaults to true in development. */
+    showMissing: { type: Boolean, default: undefined },
+  },
+  setup(props, { slots }) {
+    const injected = inject(registryKey, undefined)
+
+    return () => {
+      const registry = (props.registry ?? injected ?? {}) as BlockRegistry
+      const showMissing = props.showMissing ?? isDev()
+
+      return props.blocks.map((block): VNode | null => {
+        const component = registry[block.type] as Component | undefined
+
+        if (component) {
+          return h(component, { key: block.id, fields: block.fields })
+        }
+        if (slots.missing) {
+          return h('div', { key: block.id, 'data-block-missing': block.type }, slots.missing({ block }))
+        }
+        return showMissing ? missingPlaceholder(block) : null
+      })
+    }
+  },
+})
+
+function missingPlaceholder(block: Block): VNode {
+  return h(
+    'div',
+    {
+      key: block.id,
+      'data-block-missing': block.type,
+      style: 'border:2px dashed #d33;color:#a00;padding:1rem;margin:1rem 0;font:14px/1.4 system-ui,sans-serif',
+    },
+    [
+      h('strong', 'Headless EE: '),
+      'no component registered for block type ',
+      h('code', block.type),
+      ` (${block.source}). Add it to your block registry.`,
+      h('pre', { style: 'font-size:12px;white-space:pre-wrap;margin:.5rem 0 0' }, JSON.stringify(block.fields, null, 2)),
+    ],
+  )
+}
