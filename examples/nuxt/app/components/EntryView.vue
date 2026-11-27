@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Blocks } from '@headless-ee/vue'
-import type { PagesEntry } from '~~/types/headless-ee'
+import type { AnyEntry } from '~~/types/headless-ee'
 
-defineProps<{ entry: PagesEntry }>()
+// Any channel with a page builder; codegen's AnyEntry narrows as channels are added
+defineProps<{ entry: AnyEntry }>()
 </script>
 
 <template>

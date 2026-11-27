@@ -53,7 +53,7 @@ describe('generateTypes', () => {
     expect(res).toContain('export interface NewsItemsEntry')
     expect(res).toContain('tags: Array<"a" | "b">')
     expect(res).toContain('colour: string | null')
-    expect(res).toContain('who: Unsupported')
+    expect(res).toContain('who: MemberRef[]')
     expect(res).toContain('loc: Unsupported')
   })
 })

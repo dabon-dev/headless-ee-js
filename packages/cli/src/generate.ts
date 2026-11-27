@@ -76,6 +76,7 @@ class Generator {
     if (t === 'range_slider') return this.use('Range') + ' | null'
     if (t === 'toggle') return 'boolean'
     if (t === 'file') return this.use('File') + ' | null'
+    if (t === 'member') return `${this.use('MemberRef')}[]`
 
     if (['select', 'radio', 'checkboxes', 'multi_select', 'selectable_buttons'].includes(t)) {
       const option = def.options ? def.options.map(literal).join(' | ') || 'never' : 'string'
@@ -102,7 +103,7 @@ class Generator {
       return `${unionName}[]`
     }
 
-    // member, notes, third-party fieldtypes: the API returns { type: 'unsupported', ... }
+    // notes, third-party fieldtypes: the API returns { type: 'unsupported', ... }
     return this.use('Unsupported')
   }
 

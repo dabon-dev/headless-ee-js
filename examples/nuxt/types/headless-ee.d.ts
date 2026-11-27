@@ -2,7 +2,7 @@
 // Site: default_site · contract 1.0 · add-on 0.1.0
 // Regenerate with: npx headless-ee codegen
 
-import type { Block, Entry, File, GridRow, Related, RichText } from '@headless-ee/core'
+import type { Block, Entry, File, GridRow, MemberRef, Related, RichText } from '@headless-ee/core'
 
 // Blocks
 
@@ -49,6 +49,13 @@ export interface SpecRowsRow extends GridRow<{
 
 // Entries
 
+export interface HeeTestEntry extends Entry<'hee_test', {
+  summary: string | null
+  page_builder: PageBuilderBlock[]
+  related_pages: Related<PagesEntry>[]
+  contacts: MemberRef[]
+}> {}
+
 export interface PagesEntry extends Entry<'pages', {
   summary: string | null
   page_builder: PageBuilderBlock[]
@@ -56,9 +63,10 @@ export interface PagesEntry extends Entry<'pages', {
 }> {}
 
 /** Every channel's entry type. */
-export type AnyEntry = PagesEntry
+export type AnyEntry = HeeTestEntry | PagesEntry
 
 /** Channel name → entry type. */
 export interface ChannelEntries {
+  hee_test: HeeTestEntry
   pages: PagesEntry
 }
