@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { RichText, File } from '@headless-ee/core'
 defineProps<{
   fields: {
     card_title: string | null
-    card_body: { html: string } | null
-    card_image: { url: string; description: string | null; width: number | null; height: number | null } | null
+    card_body: RichText | null
+    card_image: File | null
   }
 }>()
 </script>

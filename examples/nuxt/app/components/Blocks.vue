@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
+import type { Block } from '@headless-ee/core'
 import HeroBlock from './blocks/HeroBlock.vue'
 import CardBlock from './blocks/CardBlock.vue'
 import SpecTableBlock from './blocks/SpecTableBlock.vue'
@@ -13,7 +14,7 @@ const registry: Record<string, Component> = {
   quote: QuoteBlock,
 }
 
-defineProps<{ blocks: Array<{ id: string; type: string; source: string; fields: Record<string, any> }> }>()
+defineProps<{ blocks: Block[] }>()
 </script>
 
 <template>

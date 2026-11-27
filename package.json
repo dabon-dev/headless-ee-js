@@ -12,7 +12,7 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc -b packages/core packages/vue packages/cli"
+    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/vue && tsc --noEmit -p packages/cli"
   },
   "engines": {
     "node": ">=20"

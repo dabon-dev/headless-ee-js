@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import type { GridRow } from '@headless-ee/core'
 defineProps<{
-  fields: { spec_rows: Array<{ id: number | null; fields: { spec_label: string | null; spec_value: string | null } }> }
+  fields: { spec_rows: GridRow<{ spec_label: string | null; spec_value: string | null }>[] }
 }>()
 </script>
 

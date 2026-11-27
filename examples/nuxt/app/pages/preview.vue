@@ -3,13 +3,13 @@
 const route = useRoute()
 const token = String(route.query.token ?? '')
 
-const { data, error } = await useFetch(`/api/ee/preview/${token}`)
+const { data, error } = await useFetch(`/api/preview/${token}`)
 </script>
 
 <template>
   <div>
     <div class="preview-bar">Preview</div>
-    <EntryView v-if="data" :entry="data.data" />
+    <EntryView v-if="data" :entry="data.entry" />
     <main v-else-if="error"><p>Preview unavailable: {{ error.statusMessage }}</p></main>
   </div>
 </template>

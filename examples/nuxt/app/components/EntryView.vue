@@ -1,5 +1,10 @@
 <script setup lang="ts">
-defineProps<{ entry: any }>()
+import type { Block, Entry, Related } from '@headless-ee/core'
+
+// Loose until codegen generates the site's real types
+type PageEntry = Entry<string, { page_builder?: Block[]; related_pages?: Related[] }>
+
+defineProps<{ entry: PageEntry }>()
 </script>
 
 <template>
