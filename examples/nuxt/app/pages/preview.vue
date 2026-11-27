@@ -7,13 +7,6 @@ const { data, error } = await useFetch(`/api/preview/${token}`)
 </script>
 
 <template>
-  <div>
-    <div class="preview-bar">Preview</div>
-    <EntryView v-if="data" :entry="data.entry" />
-    <main v-else-if="error"><p>Preview unavailable: {{ error.statusMessage }}</p></main>
-  </div>
+  <EntryView v-if="data" :entry="data.entry" />
+  <main v-else-if="error"><p>Preview unavailable: {{ error.statusMessage }}</p></main>
 </template>
-
-<style scoped>
-.preview-bar { background: #ffd54a; text-align: center; font-size: 12px; padding: 2px; font-weight: 600; }
-</style>
