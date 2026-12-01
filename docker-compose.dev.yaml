@@ -26,3 +26,8 @@ services:
         [ -d node_modules ] || npm ci
         npm run build -w packages/core -w packages/vue
         exec npm run dev -w examples/nuxt -- --port 3000 --host 127.0.0.1
+
+  # site1 no longer builds the production image in dev mode, so site2 does
+  # (docker compose up -d --build site2 picks up new/changed blocks for site2).
+  site2:
+    build: .
