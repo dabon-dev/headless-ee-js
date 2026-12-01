@@ -93,7 +93,47 @@ export const Blocks = defineComponent({
   },
 })
 
+/** "spec_table" → "SpecTable" (matches the names codegen generates) */
+export function blockComponentName(type: string): string {
+  const name = type
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .map((p) => p[0].toUpperCase() + p.slice(1))
+    .join('')
+  return (/^[0-9]/.test(name) ? `_${name}` : name) + 'Block'
+}
+
+/** Step-by-step fix for a block type without a component (shown in development). */
+export function missingBlockHelp(block: Pick<Block, 'type' | 'source'>): string {
+  const name = blockComponentName(block.type)
+  const kind = block.source === 'field' ? 'single field' : 'field group'
+
+  return [
+    `Headless EE: no component for block type "${block.type}" (EE ${kind}).`,
+    '',
+    `1. Update your types if ${name} doesn't exist yet:`,
+    '     npx headless-ee codegen',
+    `2. Create a component, e.g. components/blocks/${name}.vue:`,
+    "     <script setup lang=\"ts\">",
+    `     import type { ${name} } from '~~/types/headless-ee'`,
+    `     defineProps<{ fields: ${name}['fields'] }>()`,
+    '     </script>',
+    '3. Add it to your block registry (defineBlocks):',
+    `     ${/^[A-Za-z_$][\w$]*$/.test(block.type) ? block.type : JSON.stringify(block.type)}: ${name},`,
+  ].join('\n')
+}
+
+const warned = new Set<string>()
+
 function missingPlaceholder(block: Block): VNode {
+  const help = missingBlockHelp(block)
+
+  // Once per type, so it's noticed even if the placeholder is off-screen
+  if (!warned.has(block.type)) {
+    warned.add(block.type)
+    console.warn(help)
+  }
+
   return h(
     'div',
     {
@@ -102,11 +142,11 @@ function missingPlaceholder(block: Block): VNode {
       style: 'border:2px dashed #d33;color:#a00;padding:1rem;margin:1rem 0;font:14px/1.4 system-ui,sans-serif',
     },
     [
-      h('strong', 'Headless EE: '),
-      'no component registered for block type ',
-      h('code', block.type),
-      ` (${block.source}). Add it to your block registry.`,
-      h('pre', { style: 'font-size:12px;white-space:pre-wrap;margin:.5rem 0 0' }, JSON.stringify(block.fields, null, 2)),
+      h('pre', { style: 'margin:0;white-space:pre-wrap;font:inherit' }, help),
+      h('details', { style: 'margin-top:.75rem' }, [
+        h('summary', { style: 'cursor:pointer' }, 'Fields this block receives'),
+        h('pre', { style: 'font-size:12px;white-space:pre-wrap;margin:.5rem 0 0' }, JSON.stringify(block.fields, null, 2)),
+      ]),
     ],
   )
 }

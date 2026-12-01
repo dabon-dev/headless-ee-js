@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { Block } from '@headless-ee/core'
-import { Blocks, defineBlocks, HeadlessEE } from './blocks'
+import { Blocks, blockComponentName, defineBlocks, HeadlessEE, missingBlockHelp } from './blocks'
 
 const Card = defineComponent({
   props: { fields: { type: Object, required: true } },
@@ -29,8 +29,9 @@ describe('<Blocks>', () => {
 
     const missing = wrapper.find('[data-block-missing="hero"]')
     expect(missing.exists()).toBe(true)
-    expect(missing.text()).toContain('hero')
-    expect(missing.text()).toContain('Hi')
+    expect(missing.text()).toContain('components/blocks/HeroBlock.vue')
+    expect(missing.text()).toContain('hero: HeroBlock,')
+    expect(missing.text()).toContain('Hi') // fields shown under "Fields this block receives"
   })
 
   it('uses the missing slot when provided', () => {
@@ -49,5 +50,29 @@ describe('<Blocks>', () => {
     })
 
     expect(wrapper.findAll('.card')).toHaveLength(2)
+  })
+})
+
+describe('missing block help', () => {
+  it.each([
+    ['gallery', 'GalleryBlock'],
+    ['spec_table', 'SpecTableBlock'],
+    ['call-to-action', 'CallToActionBlock'],
+    ['3d_model', '_3dModelBlock'],
+  ])('%s → %s', (type, name) => expect(blockComponentName(type)).toBe(name))
+
+  it('spells out codegen, the component and the registry line', () => {
+    const help = missingBlockHelp({ type: 'gallery', source: 'group' })
+
+    expect(help).toContain('"gallery" (EE field group)')
+    expect(help).toContain('npx headless-ee codegen')
+    expect(help).toContain("import type { GalleryBlock } from '~~/types/headless-ee'")
+    expect(help).toContain("defineProps<{ fields: GalleryBlock['fields'] }>()")
+    expect(help).toContain('gallery: GalleryBlock,')
+  })
+
+  it('quotes registry keys that are not valid identifiers', () => {
+    expect(missingBlockHelp({ type: 'call-to-action', source: 'field' })).toContain('"call-to-action": CallToActionBlock,')
+    expect(missingBlockHelp({ type: 'quote', source: 'field' })).toContain('(EE single field)')
   })
 })
