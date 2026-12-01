@@ -54,6 +54,7 @@ docker compose down
 ```
 
 - The env files are not copied into the image; they're read when the containers start.
+- `ENVIRONMENT=development` (or `dev`) in an env file turns on development aids, such as placeholders for blocks without a component, in that production container. Apply it with `docker compose up -d` (a restart, no rebuild). Anything else means production.
 - The compose file uses **host networking** (native Docker on Linux/WSL), so `localhost:8000` in the env files reaches EE unchanged. On a real server, map ports and point `NUXT_EE_ENDPOINT` at EE's public URL instead.
 - The containers restart with Docker (`restart: unless-stopped`). Stop them (`docker compose stop`) before using `npm run dev` on the same ports.
 
