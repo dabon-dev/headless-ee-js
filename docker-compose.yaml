@@ -1,8 +1,8 @@
-# Example frontends, one per EE (MSM) site, fully separate from the EE stack.
+# Example frontend, fully separate from the EE stack.
 # Start EE first (~/code/ee-headless: docker compose up -d), then: docker compose up -d --build
 #
 # Host networking: the containers reach EE at localhost:8000 / :8001 like any other
-# HTTP client, and serve on localhost:3000 / :3001 (needs native Docker on Linux/WSL).
+# HTTP client, and serve on localhost:3000 (needs native Docker on Linux/WSL).
 # Endpoint, token and frame-ancestors come from the example's env files (gitignored).
 
 x-frontend: &frontend
@@ -13,16 +13,8 @@ x-frontend: &frontend
 services:
   site1:
     <<: *frontend
-    build: .              # site2 reuses this image
+    build: .
     env_file: examples/nuxt/.env
     environment:
       PORT: "3000"
-      HOST: 127.0.0.1
-
-  site2:
-    <<: *frontend
-    pull_policy: never    # built by site1
-    env_file: examples/nuxt/.env.site2
-    environment:
-      PORT: "3001"
       HOST: 127.0.0.1
