@@ -40,6 +40,21 @@ nuxtApp.vueApp.use(HeadlessEE, { blocks })
 
 Each block component receives the block's `fields` as a prop (`defineProps<{ fields: CardBlock['fields'] }>()`). A block type with no component shows a visible placeholder in development and renders nothing in production. Use the `#missing="{ block }"` slot to customise this. Because the registry is typed against `BlockTypes`, a misspelled block name or a component with the wrong `fields` fails type-checking.
 
+## Running the example frontends in Docker
+
+The example Nuxt app can run as a standalone production container, one per EE (MSM) site, completely separate from the EE stack. It reaches EE over HTTP only.
+
+```bash
+# EE running first (add-on repo: docker compose up -d)
+docker compose up -d --build     # site1 → :3000 (examples/nuxt/.env), site2 → :3001 (examples/nuxt/.env.site2)
+docker compose logs -f
+docker compose down
+```
+
+- The env files are not copied into the image; they're read when the containers start.
+- The compose file uses **host networking** (native Docker on Linux/WSL), so `localhost:8000` in the env files reaches EE unchanged. On a real server, map ports and point `NUXT_EE_ENDPOINT` at EE's public URL instead.
+- The containers restart with Docker (`restart: unless-stopped`). Stop them (`docker compose stop`) before using `npm run dev` on the same ports.
+
 ## Development
 
 ```bash

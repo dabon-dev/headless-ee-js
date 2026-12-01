@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.output
+**/.nuxt
+**/.nuxt-build
+**/.data
+**/.env
+**/.env.*
+.git
+.idea
