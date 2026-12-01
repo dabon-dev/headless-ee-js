@@ -6,15 +6,19 @@ import type { Block, Entry, File, GridRow, MemberRef, Related, RichText } from '
 
 // Blocks
 
-export interface HeroBlock extends Block<'hero', {
-  hero_heading: string | null
-  hero_style: "light" | "dark" | null
-}, 'group'> {}
-
 export interface CardBlock extends Block<'card', {
   card_title: string | null
   card_body: RichText | null
   card_image: File | null
+}, 'group'> {}
+
+export interface GalleryBlock extends Block<'gallery', {
+  gallery_grid: GalleryGridRow[]
+}, 'group'> {}
+
+export interface HeroBlock extends Block<'hero', {
+  hero_heading: string | null
+  hero_style: "light" | "dark" | null
 }, 'group'> {}
 
 export interface SpecTableBlock extends Block<'spec_table', {
@@ -27,20 +31,25 @@ export interface QuoteBlock extends Block<'quote', {
 
 // Fluid fields
 
-export type PageBuilderBlock = HeroBlock | CardBlock | SpecTableBlock | QuoteBlock
+export type PageBuilderBlock = CardBlock | GalleryBlock | HeroBlock | SpecTableBlock | QuoteBlock
 
 /** Every block type on the site. */
-export type AnyBlock = HeroBlock | CardBlock | SpecTableBlock | QuoteBlock
+export type AnyBlock = CardBlock | GalleryBlock | HeroBlock | SpecTableBlock | QuoteBlock
 
 /** Block type name → block, e.g. for a component registry. */
 export interface BlockTypes {
-  hero: HeroBlock
   card: CardBlock
+  gallery: GalleryBlock
+  hero: HeroBlock
   spec_table: SpecTableBlock
   quote: QuoteBlock
 }
 
 // Grid rows
+
+export interface GalleryGridRow extends GridRow<{
+  gallery_image: File | null
+}> {}
 
 export interface SpecRowsRow extends GridRow<{
   spec_label: string | null

@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createClient, HeadlessEEError } from '@headless-ee/core'
+import { resolveCredentials } from './env'
 import { generateTypes } from './generate'
 
 const USAGE = `Usage: headless-ee codegen [options]
@@ -11,10 +12,13 @@ Generates TypeScript types from your Headless EE schema.
 
 Options:
   --endpoint <url>   API endpoint from Add-Ons → Headless EE → Settings
-                     (default: $HEADLESS_EE_ENDPOINT)
-  --token <token>    API token with the "read" scope (default: $HEADLESS_EE_TOKEN)
+  --token <token>    An API token (Add-Ons → Headless EE → API Tokens)
   --out <file>       Output file (default: headless-ee.d.ts)
-  -h, --help         Show this help`
+  -h, --help         Show this help
+
+Without --endpoint/--token, these are read from the environment or a .env file in
+the current folder: HEADLESS_EE_ENDPOINT / HEADLESS_EE_TOKEN, or NUXT_EE_ENDPOINT /
+NUXT_EE_TOKEN (so a Nuxt project's existing .env just works).`
 
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -33,10 +37,9 @@ async function main(argv: string[]): Promise<number> {
     return values.help ? 0 : 1
   }
 
-  const endpoint = values.endpoint ?? process.env.HEADLESS_EE_ENDPOINT
-  const token = values.token ?? process.env.HEADLESS_EE_TOKEN
+  const { endpoint, token, source } = resolveCredentials(values, process.env, process.cwd())
   if (!endpoint || !token) {
-    console.error('Missing --endpoint/--token (or HEADLESS_EE_ENDPOINT/HEADLESS_EE_TOKEN).\n')
+    console.error(`Missing endpoint or token: none in flags, the environment or ${resolve('.env')}.\n`)
     console.error(USAGE)
     return 1
   }
@@ -55,6 +58,7 @@ async function main(argv: string[]): Promise<number> {
 
   const blocks = Object.keys(schema.field_groups).length
   console.log(`✔ Wrote ${out}`)
+  if (source !== 'flags/environment') console.log(`  using endpoint/token from ${source}`)
   console.log(`  ${schema.channels.length} channel(s), ${Object.keys(schema.fields).length} field(s), ${blocks} field group(s) · site ${schema.site}`)
   return 0
 }
