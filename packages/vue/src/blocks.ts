@@ -36,14 +36,25 @@ export function defineBlocks<TBlocks extends BlockMap<TBlocks> = Record<string, 
 
 export const registryKey: InjectionKey<BlockRegistry> = Symbol('headless-ee:blocks')
 
+export const showMissingKey: InjectionKey<boolean> = Symbol('headless-ee:show-missing')
+
 export interface HeadlessEEPluginOptions {
   blocks: BlockRegistry<any>
+  /**
+   * Show the "no component for this block" placeholder. Pass your framework's dev flag
+   * (Nuxt: `import.meta.dev`, Vite: `import.meta.env.DEV`) so server and browser agree.
+   * Without it the package guesses, which can differ between server and browser.
+   */
+  showMissing?: boolean
 }
 
 /** App-wide registry, so `<Blocks>` doesn't need a `registry` prop everywhere. */
 export const HeadlessEE = {
   install(app: App, options: HeadlessEEPluginOptions) {
     app.provide(registryKey, options.blocks as BlockRegistry)
+    if (typeof options.showMissing === 'boolean') {
+      app.provide(showMissingKey, options.showMissing)
+    }
   },
 }
 
@@ -73,10 +84,12 @@ export const Blocks = defineComponent({
   },
   setup(props, { slots }) {
     const injected = inject(registryKey, undefined)
+    const injectedShowMissing = inject(showMissingKey, undefined)
 
     return () => {
       const registry = (props.registry ?? injected ?? {}) as BlockRegistry
-      const showMissing = props.showMissing ?? isDev()
+      // Prop, then plugin option, then a best guess (only reliable on the server)
+      const showMissing = props.showMissing ?? injectedShowMissing ?? isDev()
 
       return props.blocks.map((block): VNode | null => {
         const component = registry[block.type] as Component | undefined

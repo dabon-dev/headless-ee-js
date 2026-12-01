@@ -43,6 +43,20 @@ describe('<Blocks>', () => {
     expect(wrapper.find('.custom').text()).toBe('todo:hero')
   })
 
+  it('takes showMissing from the plugin (so server and browser agree)', () => {
+    const hidden = mount(Blocks, {
+      props: { blocks },
+      global: { plugins: [[HeadlessEE, { blocks: { card: Card }, showMissing: false }]] },
+    })
+    expect(hidden.find('[data-block-missing]').exists()).toBe(false)
+
+    const shown = mount(Blocks, {
+      props: { blocks },
+      global: { plugins: [[HeadlessEE, { blocks: { card: Card }, showMissing: true }]] },
+    })
+    expect(shown.find('[data-block-missing="hero"]').exists()).toBe(true)
+  })
+
   it('reads the registry from the HeadlessEE plugin', () => {
     const wrapper = mount(Blocks, {
       props: { blocks, showMissing: false },
