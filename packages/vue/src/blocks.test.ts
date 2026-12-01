@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { Block } from '@headless-ee/core'
-import { Blocks, blockComponentName, defineBlocks, HeadlessEE, missingBlockHelp } from './blocks'
+import { Blocks, blockComponentName, blocksFromGlob, defineBlocks, HeadlessEE, inferFieldType, missingBlockHelp } from './blocks'
 
 const Card = defineComponent({
   props: { fields: { type: Object, required: true } },
@@ -29,8 +29,8 @@ describe('<Blocks>', () => {
 
     const missing = wrapper.find('[data-block-missing="hero"]')
     expect(missing.exists()).toBe(true)
-    expect(missing.text()).toContain('components/blocks/HeroBlock.vue')
-    expect(missing.text()).toContain('hero: HeroBlock,')
+    expect(missing.text()).toContain('blocks/hero/HeroBlock.vue')
+    expect(missing.text()).toContain('hero_heading: string | null')
     expect(missing.text()).toContain('Hi') // fields shown under "Fields this block receives"
   })
 
@@ -75,18 +75,68 @@ describe('missing block help', () => {
     ['3d_model', '_3dModelBlock'],
   ])('%s → %s', (type, name) => expect(blockComponentName(type)).toBe(name))
 
-  it('spells out codegen, the component and the registry line', () => {
-    const help = missingBlockHelp({ type: 'gallery', source: 'group' })
+  it('explains the folder, component and inferred types', () => {
+    const help = missingBlockHelp({
+      type: 'gallery',
+      source: 'group',
+      fields: { gallery_grid: [{ id: 1, fields: { gallery_image: { type: 'file', url: 'x' }, caption: 'Hi' } }] },
+    })
 
     expect(help).toContain('"gallery" (EE field group)')
-    expect(help).toContain('npx headless-ee codegen')
-    expect(help).toContain("import type { GalleryBlock } from '~~/types/headless-ee'")
-    expect(help).toContain("defineProps<{ fields: GalleryBlock['fields'] }>()")
+    expect(help).toContain('1. Create blocks/gallery/GalleryBlock.vue:')
+    expect(help).toContain("import type { GalleryProps } from './types'")
+    expect(help).toContain('2. Create blocks/gallery/types.ts')
+    expect(help).toContain("import type { BlockProps, File, GridRow } from '@headless-ee/core'")
+    expect(help).toContain('gallery_image: File | null')
+    expect(help).toContain('caption: string | null')
     expect(help).toContain('gallery: GalleryBlock,')
+  })
+
+  it('infers field types from values', () => {
+    const used = new Set<string>()
+    expect(inferFieldType('x', used)).toBe('string | null')
+    expect(inferFieldType({ html: '<p/>' }, used)).toBe('RichText | null')
+    expect(inferFieldType([{ type: 'entry_ref', id: 1 }], used)).toBe('Related[]')
+    expect(inferFieldType([{ id: 1, screen_name: 'a' }], used)).toBe('MemberRef[]')
+    expect(inferFieldType(['a'], used)).toBe('string[]')
+    expect(inferFieldType(true, used)).toBe('boolean')
+    expect(inferFieldType(null, used)).toContain('unknown')
+    expect([...used].sort()).toEqual(['MemberRef', 'Related', 'RichText'])
   })
 
   it('quotes registry keys that are not valid identifiers', () => {
     expect(missingBlockHelp({ type: 'call-to-action', source: 'field' })).toContain('"call-to-action": CallToActionBlock,')
     expect(missingBlockHelp({ type: 'quote', source: 'field' })).toContain('(EE single field)')
+  })
+})
+
+describe('blocksFromGlob', () => {
+  it('uses the folder name as the block type', () => {
+    const Hero = defineComponent({ render: () => null })
+    const registry = blocksFromGlob({
+      './blocks/card/CardBlock.vue': { default: Card },
+      './blocks/spec_table/SpecTableBlock.vue': { default: Hero },
+    })
+
+    expect(Object.keys(registry).sort()).toEqual(['card', 'spec_table'])
+    expect(registry.card).toBe(Card)
+  })
+
+  it('keeps the first component when a folder matches twice', () => {
+    const Other = defineComponent({ render: () => null })
+    const registry = blocksFromGlob({
+      './blocks/card/CardBlock.vue': { default: Card },
+      './blocks/card/OtherBlock.vue': { default: Other },
+    })
+
+    expect(registry.card).toBe(Card)
+  })
+
+  it('renders blocks registered from folders', () => {
+    const wrapper = mount(Blocks, {
+      props: { blocks, showMissing: false, registry: blocksFromGlob({ './card/CardBlock.vue': { default: Card } }) },
+    })
+
+    expect(wrapper.findAll('.card')).toHaveLength(2)
   })
 })

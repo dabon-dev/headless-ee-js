@@ -102,6 +102,17 @@ export interface Block<
   fields: TFields
 }
 
+/**
+ * Props for a block component: the block's fields. Type your block's fields yourself,
+ * using the value types in this file:
+ *
+ *   export type CardProps = BlockProps<{ card_title: string | null; card_image: File | null }>
+ *   defineProps<CardProps>()
+ */
+export interface BlockProps<TFields = Record<string, unknown>> {
+  fields: TFields
+}
+
 export interface Entry<TChannel extends string = string, TFields = Record<string, unknown>> {
   type: 'entry'
   /** null for a new, unsaved entry in live preview. */

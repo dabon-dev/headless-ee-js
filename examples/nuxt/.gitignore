@@ -23,3 +23,5 @@ logs
 .env.*
 !.env.example
 .nuxt-build
+# Optional codegen output (see README)
+types/headless-ee.generated.d.ts

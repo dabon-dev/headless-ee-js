@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { SpecTableBlock } from '~~/types/headless-ee'
+import type { SpecTableProps } from './types'
 
-defineProps<{ fields: SpecTableBlock['fields'] }>()
+defineProps<SpecTableProps>()
 </script>
 
 <template>

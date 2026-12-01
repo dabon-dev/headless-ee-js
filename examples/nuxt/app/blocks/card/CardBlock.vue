@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { CardBlock } from '~~/types/headless-ee'
+import type { CardProps } from './types'
 
-defineProps<{ fields: CardBlock['fields'] }>()
+defineProps<CardProps>()
 </script>
 
 <template>

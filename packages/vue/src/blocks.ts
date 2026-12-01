@@ -34,6 +34,39 @@ export function defineBlocks<TBlocks extends BlockMap<TBlocks> = Record<string, 
   return registry
 }
 
+/**
+ * Builds a registry from block folders, so adding a block is just adding a folder.
+ * The **folder name is the EE block type** (field group or field short name):
+ *
+ *   blocks/card/CardBlock.vue          → block type "card"
+ *   blocks/spec_table/SpecTableBlock.vue → block type "spec_table"
+ *
+ *   const blocks = blocksFromGlob(import.meta.glob('./blocks/*\/*Block.vue', { eager: true }))
+ *
+ * Use a pattern that matches one component per folder (e.g. *Block.vue); if a folder
+ * matches more than one file, the first is used and a warning is logged.
+ */
+export function blocksFromGlob(modules: Record<string, unknown>): BlockRegistry {
+  const registry: Record<string, Component> = {}
+
+  for (const [path, mod] of Object.entries(modules)) {
+    const parts = path.split('/')
+    const type = parts[parts.length - 2]
+    const component = ((mod as { default?: Component } | undefined)?.default ?? mod) as Component | undefined
+
+    if (!type || type === '.' || !component) {
+      continue
+    }
+    if (registry[type]) {
+      console.warn(`Headless EE: more than one component for block type "${type}"; using the first. Ignoring ${path}`)
+      continue
+    }
+    registry[type] = component
+  }
+
+  return registry as BlockRegistry
+}
+
 export const registryKey: InjectionKey<BlockRegistry> = Symbol('headless-ee:blocks')
 
 export const showMissingKey: InjectionKey<boolean> = Symbol('headless-ee:show-missing')
@@ -116,23 +149,82 @@ export function blockComponentName(type: string): string {
   return (/^[0-9]/.test(name) ? `_${name}` : name) + 'Block'
 }
 
+/**
+ * Best-guess TypeScript for a field value, from what the API returned. Empty values
+ * (null, []) can't be inferred and come back as `unknown` with a TODO.
+ */
+export function inferFieldType(value: unknown, used: Set<string>, depth = 0): string {
+  const use = (t: string) => (used.add(t), t)
+
+  if (value === null || value === undefined) return 'unknown /* empty here: set the type */'
+  if (typeof value === 'string') return 'string | null'
+  if (typeof value === 'number') return 'number | null'
+  if (typeof value === 'boolean') return 'boolean'
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) return 'unknown[] /* empty here: set the type */'
+    const first = value[0] as Record<string, unknown>
+    if (typeof first === 'string') return 'string[]'
+    if (first && (first.type === 'entry' || first.type === 'entry_ref')) return `${use('Related')}[]`
+    if (first && 'screen_name' in first && 'id' in first && !('fields' in first)) return `${use('MemberRef')}[]`
+    if (first && 'fields' in first && 'id' in first && depth < 2) {
+      return `${use('GridRow')}<${inferFieldsType(first.fields as Record<string, unknown>, used, depth + 1, '  ')}>[]`
+    }
+    return 'unknown[]'
+  }
+
+  if (typeof value === 'object') {
+    const obj = value as Record<string, unknown>
+    if (typeof obj.html === 'string') return `${use('RichText')} | null`
+    if (obj.type === 'file') return `${use('File')} | null`
+    if (obj.type === 'unsupported') return use('Unsupported')
+    if ('min' in obj && 'max' in obj) return `${use('Range')} | null`
+  }
+
+  return 'unknown'
+}
+
+function inferFieldsType(fields: Record<string, unknown>, used: Set<string>, depth: number, indent: string): string {
+  const keys = Object.keys(fields ?? {})
+  if (!keys.length) return 'Record<string, never>'
+  const prop = (k: string) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k))
+  return `{\n${keys.map((k) => `${indent}  ${prop(k)}: ${inferFieldType(fields[k], used, depth)}`).join('\n')}\n${indent}}`
+}
+
+/** Suggested types.ts for a block, inferred from the fields it received. */
+export function suggestTypes(block: Pick<Block, 'type' | 'fields'>): string {
+  const name = blockComponentName(block.type).replace(/Block$/, '')
+  const used = new Set<string>(['BlockProps'])
+  const fields = inferFieldsType(block.fields as Record<string, unknown>, used, 0, '')
+
+  return [
+    `import type { ${[...used].sort().join(', ')} } from '@headless-ee/core'`,
+    '',
+    `export type ${name}Props = BlockProps<${fields}>`,
+  ].join('\n')
+}
+
 /** Step-by-step fix for a block type without a component (shown in development). */
-export function missingBlockHelp(block: Pick<Block, 'type' | 'source'>): string {
-  const name = blockComponentName(block.type)
+export function missingBlockHelp(block: Pick<Block, 'type' | 'source'> & { fields?: unknown }): string {
+  const component = blockComponentName(block.type)
+  const name = component.replace(/Block$/, '')
   const kind = block.source === 'field' ? 'single field' : 'field group'
+  const folder = `blocks/${block.type}`
+  const types = suggestTypes({ type: block.type, fields: (block.fields ?? {}) as Block['fields'] })
 
   return [
     `Headless EE: no component for block type "${block.type}" (EE ${kind}).`,
     '',
-    `1. Update your types if ${name} doesn't exist yet:`,
-    '     npx headless-ee codegen',
-    `2. Create a component, e.g. components/blocks/${name}.vue:`,
-    "     <script setup lang=\"ts\">",
-    `     import type { ${name} } from '~~/types/headless-ee'`,
-    `     defineProps<{ fields: ${name}['fields'] }>()`,
+    `1. Create ${folder}/${component}.vue:`,
+    '     <script setup lang="ts">',
+    `     import type { ${name}Props } from './types'`,
+    `     defineProps<${name}Props>()`,
     '     </script>',
-    '3. Add it to your block registry (defineBlocks):',
-    `     ${/^[A-Za-z_$][\w$]*$/.test(block.type) ? block.type : JSON.stringify(block.type)}: ${name},`,
+    '',
+    `2. Create ${folder}/types.ts (inferred from this block's data, check it):`,
+    ...types.split('\n').map((l) => '     ' + l),
+    '',
+    `The "${block.type}" folder name registers it (blocksFromGlob). Using defineBlocks instead? Add: ${/^[A-Za-z_$][\w$]*$/.test(block.type) ? block.type : JSON.stringify(block.type)}: ${component},`,
   ].join('\n')
 }
 

@@ -8,7 +8,7 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "codegen": "headless-ee codegen --out types/headless-ee.d.ts",
+    "codegen": "headless-ee codegen --out types/headless-ee.generated.d.ts",
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { HeroBlock } from '~~/types/headless-ee'
+import type { HeroProps } from './types'
 
-defineProps<{ fields: HeroBlock['fields'] }>()
+defineProps<HeroProps>()
 </script>
 
 <template>
