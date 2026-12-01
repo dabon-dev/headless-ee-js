@@ -25,3 +25,4 @@ logs
 .nuxt-build
 # Optional codegen output (see README)
 types/headless-ee.generated.d.ts
+.nuxt-site2

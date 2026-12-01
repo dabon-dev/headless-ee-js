@@ -1,10 +1,10 @@
-# Development mode for site1: `nuxt dev` with hot reload, the repo mounted from the host.
-# Same service name and port (3000), so EE's Frontend URL and Live Preview are unchanged.
+# Development mode for both sites: `nuxt dev` with hot reload, the repo mounted from the host.
+# Same service names and ports (3000/3001), so EE's Frontend URLs and Live Preview are unchanged.
 #
 # Enable it in ./.env:      COMPOSE_FILE=docker-compose.yaml:docker-compose.dev.yaml
 # then:                     docker compose up -d
 # Save a block (examples/nuxt/app/blocks/...) and the page updates in about a second.
-# site2 stays a production container.
+# No rebuilds in this mode; production mode (COMPOSE_FILE=docker-compose.yaml) builds images.
 
 services:
   site1:
@@ -27,7 +27,24 @@ services:
         npm run build -w packages/core -w packages/vue
         exec npm run dev -w examples/nuxt -- --port 3000 --host 127.0.0.1
 
-  # site1 no longer builds the production image in dev mode, so site2 does
-  # (docker compose up -d --build site2 picks up new/changed blocks for site2).
+
+  # site2 in dev mode too, with its own build dir and Vite cache so the two dev servers
+  # don't clash. site1 installs node_modules and builds packages; site2 waits for that.
   site2:
-    build: .
+    image: node:22-bookworm-slim
+    pull_policy: missing
+    user: "1000:1000"
+    working_dir: /repo
+    volumes:
+      - ./:/repo
+    environment:
+      HOME: /tmp
+      PORT: "3001"
+      HOST: 127.0.0.1
+      NUXT_BUILD_DIR: .nuxt-site2
+    command:
+      - sh
+      - -c
+      - |
+        until [ -f packages/vue/dist/index.js ] && [ -d node_modules/nuxt ]; do echo "waiting for site1 to build packages"; sleep 2; done
+        exec npm run dev -w examples/nuxt -- --port 3001 --host 127.0.0.1

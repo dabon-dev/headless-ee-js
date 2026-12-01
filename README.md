@@ -60,14 +60,14 @@ docker compose down
 
 ### Development mode with hot reload
 
-To work on blocks, switch site1 to `nuxt dev` (repo mounted, hot reload). Do this in the repo's `.env` (see `.env.example`), then `docker compose up -d`:
+To work on blocks, run both sites as `nuxt dev` (repo mounted, hot reload). Set this in the repo's `.env` (see `.env.example`), then `docker compose up -d`:
 
 ```bash
-COMPOSE_FILE=docker-compose.yaml:docker-compose.dev.yaml   # site1 in dev mode, site2 production
+COMPOSE_FILE=docker-compose.yaml:docker-compose.dev.yaml   # both sites in dev mode
 # COMPOSE_FILE=docker-compose.yaml                         # both production
 ```
 
-It's the same service and port, so EE's Frontend URL and Live Preview keep working. Save a file in `examples/nuxt/app/blocks/…` and the page, and the Live Preview pane, update in about a second. A new block folder is picked up without a restart. Changes to `packages/*` need `docker compose restart site1`.
+It's the same services and ports (3000/3001), so EE's Frontend URLs and Live Preview keep working. Save a file in `examples/nuxt/app/blocks/…` and both sites, including Live Preview panes, update in about a second. New block folders are picked up without a restart, and nothing needs rebuilding in this mode. Each dev server has its own build folder (`.nuxt`, `.nuxt-site2`). Changes to `packages/*` need `docker compose restart site1 site2`.
 
 ## Adding a block
 

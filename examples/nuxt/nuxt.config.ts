@@ -6,6 +6,11 @@ export default defineNuxtConfig({
   // Lets a production build run alongside `nuxt dev` (which uses .nuxt)
   buildDir: process.env.NUXT_BUILD_DIR || '.nuxt',
 
+  // A separate Vite cache per build dir, so two dev servers (e.g. one per EE site) don't clash
+  vite: {
+    cacheDir: process.env.NUXT_BUILD_DIR ? `node_modules/.cache/vite-${process.env.NUXT_BUILD_DIR.replace(/\W/g, '')}` : undefined,
+  },
+
   runtimeConfig: {
     // Server-only, set from NUXT_EE_ENDPOINT / NUXT_EE_TOKEN
     eeEndpoint: '',
