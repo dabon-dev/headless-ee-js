@@ -22,7 +22,7 @@ npx headless-ee codegen --out types/headless-ee.d.ts
 # (in examples/nuxt: npm run codegen)
 ```
 
-This writes one interface per block (`CardBlock`), Grid row (`SpecRowsRow`) and channel entry (`PagesEntry`), plus `AnyBlock`, `AnyEntry`, `BlockTypes` and `ChannelEntries` maps. Pass them to the client (`client.resolve<AnyEntry>(path)`) and use them as component props (`defineProps<{ fields: CardBlock['fields'] }>()`). Codegen refuses to run if the schema reports content-model errors, such as two block types with the same name.
+Optional. It writes one interface per block (`CardBlock`), Grid row and channel entry, plus `AnyBlock`, `AnyEntry`, `BlockTypes` and `ChannelEntries` maps. It's useful as a reference or to copy from. Most projects type each block in its own `types.ts` instead (see "Adding a block"). Codegen refuses to run if the schema reports content-model errors, such as two block types with the same name.
 
 ## Rendering blocks (Vue / Nuxt)
 
@@ -57,6 +57,28 @@ docker compose down
 - `ENVIRONMENT=development` (or `dev`) in an env file turns on development aids, such as placeholders for blocks without a component, in that production container. Apply it with `docker compose up -d` (a restart, no rebuild). Anything else means production.
 - The compose file uses **host networking** (native Docker on Linux/WSL), so `localhost:8000` in the env files reaches EE unchanged. On a real server, map ports and point `NUXT_EE_ENDPOINT` at EE's public URL instead.
 - The containers restart with Docker (`restart: unless-stopped`). Stop them (`docker compose stop`) before using `npm run dev` on the same ports.
+
+### Development mode with hot reload
+
+To work on blocks, switch site1 to `nuxt dev` (repo mounted, hot reload). Do this in the repo's `.env` (see `.env.example`), then `docker compose up -d`:
+
+```bash
+COMPOSE_FILE=docker-compose.yaml:docker-compose.dev.yaml   # site1 in dev mode, site2 production
+# COMPOSE_FILE=docker-compose.yaml                         # both production
+```
+
+It's the same service and port, so EE's Frontend URL and Live Preview keep working. Save a file in `examples/nuxt/app/blocks/…` and the page, and the Live Preview pane, update in about a second. A new block folder is picked up without a restart. Changes to `packages/*` need `docker compose restart site1`.
+
+## Adding a block
+
+1. In EE, create the field group (or field) and add it to the Fluid field. Its **short name** is the block type, e.g. `gallery`.
+2. Create `examples/nuxt/app/blocks/gallery/` with:
+   - `GalleryBlock.vue`: `defineProps<GalleryProps>()` and the markup
+   - `types.ts`: `export type GalleryProps = BlockProps<{ … }>`, using the value types from `@headless-ee/core` (`RichText`, `File`, `GridRow`, `Related`, `MemberRef`, …)
+
+That's it: the folder name registers it (`blocksFromGlob`). Until the component exists, development mode shows a placeholder with these steps and a `types.ts` **inferred from the block's real data**.
+
+`headless-ee codegen` is optional. It prints a full typed snapshot of the schema if you want one (`npm run codegen` writes the gitignored `types/headless-ee.generated.d.ts`).
 
 ## Development
 
