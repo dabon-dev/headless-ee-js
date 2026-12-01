@@ -6,8 +6,7 @@
   "workspaces": [
     "packages/core",
     "packages/vue",
-    "packages/cli",
-    "examples/nuxt"
+    "packages/cli"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
