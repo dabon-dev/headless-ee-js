@@ -171,7 +171,8 @@ describe('suggestTemplate', () => {
   it('renders each kind of field', () => {
     const t = suggestTemplate({ type: 'spec_table', fields })
     expect(t).toContain('<section class="spec-table-block">')
-    expect(t).toContain('<h2 v-if="fields.title">{{ fields.title }}</h2>')
+    expect(t).toContain('<p v-if="fields.title">{{ fields.title }}</p>')
+    expect(t).not.toContain('<h2')
     expect(t).toContain('<p v-if="fields.subtitle">{{ fields.subtitle }}</p>')
     expect(t).toContain('<div v-if="fields.body" v-html="fields.body.html" />')
     expect(t).toContain(':src="fields.image.url"')

@@ -215,14 +215,13 @@ function access(base: string, key: string): string {
  * Starter markup for one field, from the value EE sent. `expr` is how to reach it
  * (e.g. `fields.hero_text` or `row.fields.caption`).
  */
-function fieldMarkup(key: string, value: unknown, expr: string, indent: string, state: { heading: boolean }, depth: number): string[] {
+function fieldMarkup(key: string, value: unknown, expr: string, indent: string, depth: number): string[] {
   if (value === null || value === undefined) {
     return [`${indent}<!-- ${key}: empty in this example; render ${expr} here -->`]
   }
   if (typeof value === 'string') {
-    const tag = state.heading ? 'p' : 'h2'
-    state.heading = true
-    return [`${indent}<${tag} v-if="${expr}">{{ ${expr} }}</${tag}>`]
+    // Plain text has no context (heading? label? caption?), so always a <p>; pick the tag yourself
+    return [`${indent}<p v-if="${expr}">{{ ${expr} }}</p>`]
   }
   if (typeof value === 'number') {
     return [`${indent}<p v-if="${expr} !== null">{{ ${expr} }}</p>`]
@@ -253,9 +252,8 @@ function fieldMarkup(key: string, value: unknown, expr: string, indent: string, 
     }
     if (first && 'fields' in first && depth < 2) {
       const inner: string[] = []
-      const rowState = { heading: true } // headings only at the top level
       for (const [k, v] of Object.entries((first.fields ?? {}) as Record<string, unknown>)) {
-        inner.push(...fieldMarkup(k, v, access('row.fields', k), indent + '  ', rowState, depth + 1))
+        inner.push(...fieldMarkup(k, v, access('row.fields', k), indent + '  ', depth + 1))
       }
       return [
         `${indent}<!-- ${key}: a Grid, one item per row -->`,
@@ -290,10 +288,9 @@ function fieldMarkup(key: string, value: unknown, expr: string, indent: string, 
 
 /** Starter <template> for a block, rendering each field it received. */
 export function suggestTemplate(block: Pick<Block, 'type' | 'fields'>): string {
-  const state = { heading: false }
   const lines: string[] = []
   for (const [key, value] of Object.entries((block.fields ?? {}) as Record<string, unknown>)) {
-    lines.push(...fieldMarkup(key, value, access('fields', key), '    ', state, 0))
+    lines.push(...fieldMarkup(key, value, access('fields', key), '    ', 0))
   }
   const cls = `${block.type.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}-block`
 
