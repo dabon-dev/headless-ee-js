@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { Block } from '@headless-ee/core'
-import { Blocks, blockComponentName, blocksFromGlob, defineBlocks, HeadlessEE, inferFieldType, missingBlockHelp } from './blocks'
+import { compileTemplate } from 'vue/compiler-sfc'
+import { Blocks, blockComponentName, blocksFromGlob, defineBlocks, HeadlessEE, inferFieldType, missingBlockHelp, suggestTemplate } from './blocks'
 
 const Card = defineComponent({
   props: { fields: { type: Object, required: true } },
@@ -29,7 +30,8 @@ describe('<Blocks>', () => {
 
     const missing = wrapper.find('[data-block-missing="hero"]')
     expect(missing.exists()).toBe(true)
-    expect(missing.text()).toContain('blocks/hero/HeroBlock.vue')
+    expect(missing.text()).toContain('hero/HeroBlock.vue')
+    expect(missing.text()).toContain('as the `fields` prop: fields.hero_heading')
     expect(missing.text()).toContain('hero_heading: string | null')
     expect(missing.text()).toContain('Hi') // fields shown under "Fields this block receives"
   })
@@ -83,9 +85,12 @@ describe('missing block help', () => {
     })
 
     expect(help).toContain('"gallery" (EE field group)')
-    expect(help).toContain('1. Create blocks/gallery/GalleryBlock.vue:')
+    expect(help).toContain('as the `fields` prop: fields.gallery_grid')
+    expect(help).toContain('app/blocks/gallery/ in Nuxt')
+    expect(help).toContain('<your blocks folder>/gallery/GalleryBlock.vue')
+    expect(help).toContain('<div v-for="(row, i) in fields.gallery_grid" :key="row.id ?? i">')
     expect(help).toContain("import type { GalleryProps } from './types'")
-    expect(help).toContain('2. Create blocks/gallery/types.ts')
+    expect(help).toContain('<your blocks folder>/gallery/types.ts')
     expect(help).toContain("import type { BlockProps, File, GridRow } from '@headless-ee/core'")
     expect(help).toContain('gallery_image: File | null')
     expect(help).toContain('caption: string | null')
@@ -138,5 +143,42 @@ describe('blocksFromGlob', () => {
     })
 
     expect(wrapper.findAll('.card')).toHaveLength(2)
+  })
+})
+
+describe('suggestTemplate', () => {
+  const fields = {
+    title: 'Hi',
+    subtitle: 'There',
+    body: { html: '<p>x</p>' },
+    image: { type: 'file', url: '/a.jpg', description: 'A' },
+    rows: [{ id: 1, fields: { label: 'L', photo: { type: 'file', url: '/b.jpg' } } }],
+    related: [{ type: 'entry_ref', id: 2, title: 'B', path: '/b' }],
+    people: [{ id: 1, screen_name: 'Jo' }],
+    tags: ['a'],
+    count: 3,
+    'odd-name': 'x',
+    empty: null,
+  }
+
+  it('renders each kind of field', () => {
+    const t = suggestTemplate({ type: 'spec_table', fields })
+    expect(t).toContain('<section class="spec-table-block">')
+    expect(t).toContain('<h2 v-if="fields.title">{{ fields.title }}</h2>')
+    expect(t).toContain('<p v-if="fields.subtitle">{{ fields.subtitle }}</p>')
+    expect(t).toContain('<div v-if="fields.body" v-html="fields.body.html" />')
+    expect(t).toContain(':src="fields.image.url"')
+    expect(t).toContain(':src="row.fields.photo.url"')
+    expect(t).toContain('<a :href="item.path ?? \'#\'">{{ item.title }}</a>')
+    expect(t).toContain('{{ member.screen_name }}')
+    expect(t).toContain('<li v-for="item in fields.tags" :key="item">')
+    expect(t).toContain(`<p v-if="fields['odd-name']">{{ fields['odd-name'] }}</p>`)
+    expect(t).toContain('<!-- empty: empty in this example; render fields.empty here -->')
+  })
+
+  it('produces a template Vue can compile', () => {
+    const source = suggestTemplate({ type: 'x', fields }).replace(/^<template>\n|\n<\/template>$/g, '')
+    const result = compileTemplate({ source, filename: 'XBlock.vue', id: 'x' })
+    expect(result.errors).toEqual([])
   })
 })

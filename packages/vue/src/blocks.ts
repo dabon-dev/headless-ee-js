@@ -204,27 +204,132 @@ export function suggestTypes(block: Pick<Block, 'type' | 'fields'>): string {
   ].join('\n')
 }
 
+const IDENT = /^[A-Za-z_$][\w$]*$/
+
+/** `fields.title` or `fields['my-field']` (single quotes: it goes inside "…" attributes) */
+function access(base: string, key: string): string {
+  return IDENT.test(key) ? `${base}.${key}` : `${base}['${key.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}']`
+}
+
+/**
+ * Starter markup for one field, from the value EE sent. `expr` is how to reach it
+ * (e.g. `fields.hero_text` or `row.fields.caption`).
+ */
+function fieldMarkup(key: string, value: unknown, expr: string, indent: string, state: { heading: boolean }, depth: number): string[] {
+  if (value === null || value === undefined) {
+    return [`${indent}<!-- ${key}: empty in this example; render ${expr} here -->`]
+  }
+  if (typeof value === 'string') {
+    const tag = state.heading ? 'p' : 'h2'
+    state.heading = true
+    return [`${indent}<${tag} v-if="${expr}">{{ ${expr} }}</${tag}>`]
+  }
+  if (typeof value === 'number') {
+    return [`${indent}<p v-if="${expr} !== null">{{ ${expr} }}</p>`]
+  }
+  if (typeof value === 'boolean') {
+    return [`${indent}<p v-if="${expr}">${key}</p>`]
+  }
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      return [`${indent}<!-- ${key}: an empty list in this example; loop over ${expr} here -->`]
+    }
+    const first = value[0] as Record<string, unknown>
+    if (typeof first === 'string') {
+      return [`${indent}<ul v-if="${expr}.length">`, `${indent}  <li v-for="item in ${expr}" :key="item">{{ item }}</li>`, `${indent}</ul>`]
+    }
+    if (first && (first.type === 'entry' || first.type === 'entry_ref')) {
+      return [
+        `${indent}<ul v-if="${expr}.length">`,
+        `${indent}  <li v-for="item in ${expr}" :key="item.id ?? item.url_title">`,
+        `${indent}    <a :href="item.path ?? '#'">{{ item.title }}</a>`,
+        `${indent}  </li>`,
+        `${indent}</ul>`,
+      ]
+    }
+    if (first && 'screen_name' in first && !('fields' in first)) {
+      return [`${indent}<ul v-if="${expr}.length">`, `${indent}  <li v-for="member in ${expr}" :key="member.id">{{ member.screen_name }}</li>`, `${indent}</ul>`]
+    }
+    if (first && 'fields' in first && depth < 2) {
+      const inner: string[] = []
+      const rowState = { heading: true } // headings only at the top level
+      for (const [k, v] of Object.entries((first.fields ?? {}) as Record<string, unknown>)) {
+        inner.push(...fieldMarkup(k, v, access('row.fields', k), indent + '  ', rowState, depth + 1))
+      }
+      return [
+        `${indent}<!-- ${key}: a Grid, one item per row -->`,
+        `${indent}<div v-for="(row, i) in ${expr}" :key="row.id ?? i">`,
+        ...inner,
+        `${indent}</div>`,
+      ]
+    }
+    return [`${indent}<!-- ${key}: render ${expr} here -->`]
+  }
+
+  if (typeof value === 'object') {
+    const obj = value as Record<string, unknown>
+    if (typeof obj.html === 'string') {
+      return [`${indent}<div v-if="${expr}" v-html="${expr}.html" />`]
+    }
+    if (obj.type === 'file') {
+      return [
+        `${indent}<img`,
+        `${indent}  v-if="${expr}"`,
+        `${indent}  :src="${expr}.url"`,
+        `${indent}  :alt="${expr}.description ?? ''"`,
+        `${indent}  :width="${expr}.width ?? undefined"`,
+        `${indent}  :height="${expr}.height ?? undefined"`,
+        `${indent}>`,
+      ]
+    }
+  }
+
+  return [`${indent}<!-- ${key}: render ${expr} here -->`]
+}
+
+/** Starter <template> for a block, rendering each field it received. */
+export function suggestTemplate(block: Pick<Block, 'type' | 'fields'>): string {
+  const state = { heading: false }
+  const lines: string[] = []
+  for (const [key, value] of Object.entries((block.fields ?? {}) as Record<string, unknown>)) {
+    lines.push(...fieldMarkup(key, value, access('fields', key), '    ', state, 0))
+  }
+  const cls = `${block.type.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}-block`
+
+  return ['<template>', `  <section class="${cls}">`, ...lines, '  </section>', '</template>'].join('\n')
+}
+
 /** Step-by-step fix for a block type without a component (shown in development). */
 export function missingBlockHelp(block: Pick<Block, 'type' | 'source'> & { fields?: unknown }): string {
   const component = blockComponentName(block.type)
   const name = component.replace(/Block$/, '')
   const kind = block.source === 'field' ? 'single field' : 'field group'
-  const folder = `blocks/${block.type}`
-  const types = suggestTypes({ type: block.type, fields: (block.fields ?? {}) as Block['fields'] })
+  const folder = `<your blocks folder>/${block.type}`
+  const fields = (block.fields ?? {}) as Block['fields']
+  const fieldList = Object.keys(fields as Record<string, unknown>).map((k) => access('fields', k)).join(', ')
+  const types = suggestTypes({ type: block.type, fields })
+  const template = suggestTemplate({ type: block.type, fields })
+  const pad = (text: string) => text.split('\n').map((l) => (l ? '     ' + l : l))
 
   return [
     `Headless EE: no component for block type "${block.type}" (EE ${kind}).`,
     '',
-    `1. Create ${folder}/${component}.vue:`,
+    `Your component receives this block's data as the \`fields\` prop${fieldList ? `: ${fieldList}` : ''}.`,
+    `Create a "${block.type}" folder in your blocks folder (e.g. app/blocks/${block.type}/ in Nuxt) with two files:`,
+    '',
+    `1. ${folder}/${component}.vue (a starter that renders every field; style it as you like):`,
     '     <script setup lang="ts">',
     `     import type { ${name}Props } from './types'`,
     `     defineProps<${name}Props>()`,
     '     </script>',
     '',
-    `2. Create ${folder}/types.ts (inferred from this block's data, check it):`,
-    ...types.split('\n').map((l) => '     ' + l),
+    ...pad(template),
     '',
-    `The "${block.type}" folder name registers it (blocksFromGlob). Using defineBlocks instead? Add: ${/^[A-Za-z_$][\w$]*$/.test(block.type) ? block.type : JSON.stringify(block.type)}: ${component},`,
+    `2. ${folder}/types.ts (inferred from this block's data, check it):`,
+    ...pad(types),
+    '',
+    `The "${block.type}" folder name registers it (blocksFromGlob). Using defineBlocks instead? Add: ${IDENT.test(block.type) ? block.type : JSON.stringify(block.type)}: ${component},`,
   ].join('\n')
 }
 
