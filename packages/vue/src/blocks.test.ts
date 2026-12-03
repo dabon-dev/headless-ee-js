@@ -77,6 +77,13 @@ describe('missing block help', () => {
     ['3d_model', '_3dModelBlock'],
   ])('%s → %s', (type, name) => expect(blockComponentName(type)).toBe(name))
 
+  it('lists types.ts before the component (the component imports it, and registers the block)', () => {
+    const help = missingBlockHelp({ type: 'hero', source: 'group', fields: { hero_heading: 'Hi' } })
+    expect(help.indexOf('1. <your blocks folder>/hero/types.ts')).toBeGreaterThan(-1)
+    expect(help.indexOf('2. <your blocks folder>/hero/HeroBlock.vue')).toBeGreaterThan(help.indexOf('1. <your blocks folder>/hero/types.ts'))
+    expect(help).toContain('this box disappears')
+  })
+
   it('explains the folder, component and inferred types', () => {
     const help = missingBlockHelp({
       type: 'gallery',
