@@ -30,21 +30,30 @@ Optional. It writes one interface per block (`CardBlock`), Grid row and channel 
 
 ## Rendering blocks (Vue / Nuxt)
 
-```ts
-// blocks.ts
-import { defineBlocks } from '@dabon-dev/headless-ee-vue'
-import type { BlockTypes } from './types/headless-ee'
-export const blocks = defineBlocks<BlockTypes>({ card: CardBlock, hero: HeroBlock })
+One folder per block type, named exactly like the EE field group's short name. The folders register themselves:
 
-// plugin (Nuxt: plugins/headless-ee.ts)
-nuxtApp.vueApp.use(HeadlessEE, { blocks })
+```ts
+// app/blocks/index.ts: finds every app/blocks/<type>/<Name>Block.vue
+import { blocksFromGlob } from '@dabon-dev/headless-ee-vue'
+export const blocks = blocksFromGlob(import.meta.glob('./*/*Block.vue', { eager: true }))
+
+// plugin (Nuxt: app/plugins/headless-ee.ts)
+nuxtApp.vueApp.use(HeadlessEE, { blocks, showMissing: import.meta.dev })
 ```
 
 ```vue
 <Blocks :blocks="entry.fields.page_builder" />
 ```
 
-Each block component receives the block's `fields` as a prop (`defineProps<{ fields: CardBlock['fields'] }>()`). A block type with no component shows a visible placeholder in development and renders nothing in production. Use the `#missing="{ block }"` slot to customise this. Because the registry is typed against `BlockTypes`, a misspelled block name or a component with the wrong `fields` fails type-checking.
+Each block component receives the block's data as the `fields` prop, typed in its own `types.ts` (`defineProps<HeroProps>()`; see "Adding a block"). A block type with no component shows a visible placeholder in development, with a starter component and `types.ts` built from the block's real data, and renders nothing in production. Use the `#missing="{ block }"` slot to customise this. [Getting started](docs/getting-started.md) walks through it.
+
+**Prefer an explicit list?** `defineBlocks` takes the map yourself. Typed against the `BlockTypes` map from `headless-ee codegen`, a misspelled block name or a component with the wrong `fields` fails type-checking:
+
+```ts
+import { defineBlocks } from '@dabon-dev/headless-ee-vue'
+import type { BlockTypes } from './types/headless-ee'
+export const blocks = defineBlocks<BlockTypes>({ card: CardBlock, hero: HeroBlock })
+```
 
 ## Running the example frontends in Docker
 
