@@ -7,6 +7,7 @@ Open-source frontend packages for **Headless EE**, an ExpressionEngine add-on th
 | [`@dabon-dev/headless-ee-core`](packages/core) | Framework-agnostic API client, types and helpers |
 | [`@dabon-dev/headless-ee-vue`](packages/vue) | `<Blocks>` renderer and component registry for Vue |
 | [`@dabon-dev/headless-ee-cli`](packages/cli) | `headless-ee codegen`: generates TypeScript types from your site's schema (optional) |
+| [`templates/nuxt`](templates/nuxt) | Starter website: `nuxi init --template gh:dabon-dev/headless-ee-js/templates/nuxt` |
 | `examples/nuxt` | Example Nuxt app (also the dev playground) |
 
 ```bash
