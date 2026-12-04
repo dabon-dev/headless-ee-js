@@ -1,4 +1,4 @@
-import { previewToken } from '@headless-ee/core'
+import { previewToken } from '@dabon-dev/headless-ee-core'
 
 export default defineEventHandler(async (event) => {
     const token = previewToken(getRouterParam(event, 'token'))

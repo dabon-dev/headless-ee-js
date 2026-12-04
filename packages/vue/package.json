@@ -1,8 +1,25 @@
 {
-  "name": "@headless-ee/vue",
-  "version": "0.0.0",
-  "description": "Vue components (Blocks renderer, registry) for Headless EE",
+  "name": "@dabon-dev/headless-ee-vue",
+  "version": "0.1.0",
+  "description": "Vue components for Headless EE: render ExpressionEngine Fluid blocks with your own components",
+  "keywords": [
+    "expressionengine",
+    "headless-cms",
+    "headless-ee",
+    "vue",
+    "nuxt",
+    "blocks"
+  ],
   "license": "MIT",
+  "homepage": "https://github.com/dabon-dev/headless-ee-js/tree/main/packages/vue#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dabon-dev/headless-ee-js.git",
+    "directory": "packages/vue"
+  },
+  "bugs": {
+    "url": "https://github.com/dabon-dev/headless-ee-js/issues"
+  },
   "type": "module",
   "files": [
     "dist"
@@ -14,12 +31,20 @@
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean --external vue"
+    "build": "tsup src/index.ts --format esm --dts --clean --external vue",
+    "prepack": "npm run build"
   },
   "peerDependencies": {
     "vue": "^3.4.0"
   },
   "dependencies": {
-    "@headless-ee/core": "*"
+    "@dabon-dev/headless-ee-core": "^0.1.0"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

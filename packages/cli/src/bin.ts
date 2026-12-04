@@ -2,7 +2,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { createClient, HeadlessEEError } from '@headless-ee/core'
+import { createClient, HeadlessEEError } from '@dabon-dev/headless-ee-core'
 import { resolveCredentials } from './env'
 import { generateTypes } from './generate'
 

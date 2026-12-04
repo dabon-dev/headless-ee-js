@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
-import type { Block } from '@headless-ee/core'
+import type { Block } from '@dabon-dev/headless-ee-core'
 import { compileTemplate } from 'vue/compiler-sfc'
 import { Blocks, blocksFromGlob, defineBlocks, HeadlessEE, missingBlockHelp, suggestTemplate } from './blocks'
 import * as vue from './index'
@@ -92,7 +92,7 @@ describe('missing block help', () => {
     expect(help).toContain('<div v-for="(row, i) in fields.gallery_grid" :key="row.id ?? i">')
     expect(help).toContain("import type { GalleryProps } from './types'")
     expect(help).toContain('<your blocks folder>/gallery/types.ts')
-    expect(help).toContain("import type { BlockProps, File, GridRow } from '@headless-ee/core'")
+    expect(help).toContain("import type { BlockProps, File, GridRow } from '@dabon-dev/headless-ee-core'")
     expect(help).toContain('gallery_image: File | null')
     expect(help).toContain('caption: string | null')
     expect(help).not.toContain('defineBlocks')

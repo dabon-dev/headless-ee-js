@@ -2,14 +2,17 @@
 
 Open-source frontend packages for **Headless EE**, an ExpressionEngine add-on that turns EE into a headless CMS.
 
-> ⚠️ `@headless-ee/*` are **placeholder package names**. They will be renamed before the first npm publish.
-
 | Package | What it does |
 |---|---|
-| `packages/core` | Framework-agnostic API client and types |
-| `packages/vue` | `<Blocks>` renderer and component registry for Vue |
-| `packages/cli` | `codegen`: generates TypeScript types from your site's schema |
+| [`@dabon-dev/headless-ee-core`](packages/core) | Framework-agnostic API client, types and helpers |
+| [`@dabon-dev/headless-ee-vue`](packages/vue) | `<Blocks>` renderer and component registry for Vue |
+| [`@dabon-dev/headless-ee-cli`](packages/cli) | `headless-ee codegen`: generates TypeScript types from your site's schema (optional) |
 | `examples/nuxt` | Example Nuxt app (also the dev playground) |
+
+```bash
+npm install @dabon-dev/headless-ee-core @dabon-dev/headless-ee-vue
+npm install -D @dabon-dev/headless-ee-cli   # optional, for codegen
+```
 
 The JSON these packages consume is defined by the add-on's JSON contract (v1).
 
@@ -28,7 +31,7 @@ Optional. It writes one interface per block (`CardBlock`), Grid row and channel 
 
 ```ts
 // blocks.ts
-import { defineBlocks } from '@headless-ee/vue'
+import { defineBlocks } from '@dabon-dev/headless-ee-vue'
 import type { BlockTypes } from './types/headless-ee'
 export const blocks = defineBlocks<BlockTypes>({ card: CardBlock, hero: HeroBlock })
 
@@ -74,7 +77,7 @@ It's the same services and ports (3000/3001), so EE's Frontend URLs and Live Pre
 1. In EE, create the field group (or field) and add it to the Fluid field. Its **short name** is the block type, e.g. `gallery`.
 2. Create `examples/nuxt/app/blocks/gallery/` with:
    - `GalleryBlock.vue`: `defineProps<GalleryProps>()` and the markup
-   - `types.ts`: `export type GalleryProps = BlockProps<{ … }>`, using the value types from `@headless-ee/core` (`RichText`, `File`, `GridRow`, `Related`, `MemberRef`, …)
+   - `types.ts`: `export type GalleryProps = BlockProps<{ … }>`, using the value types from `@dabon-dev/headless-ee-core` (`RichText`, `File`, `GridRow`, `Related`, `MemberRef`, …)
 
 That's it: the folder name registers it (`blocksFromGlob`). Until the component exists, development mode shows a placeholder with these steps and a `types.ts` **inferred from the block's real data**.
 

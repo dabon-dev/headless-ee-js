@@ -1,4 +1,4 @@
-import { createClient, HeadlessEEError, type HeadlessEEClient } from '@headless-ee/core'
+import { createClient, HeadlessEEError, type HeadlessEEClient } from '@dabon-dev/headless-ee-core'
 import type { H3Event } from 'h3'
 
 let client: HeadlessEEClient | undefined

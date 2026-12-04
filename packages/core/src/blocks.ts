@@ -99,7 +99,7 @@ export function suggestTypes(block: Pick<Block, 'type' | 'fields'>): string {
   const fields = inferFieldsType(block.fields as Record<string, unknown>, used, 0, '')
 
   return [
-    `import type { ${[...used].sort().join(', ')} } from '@headless-ee/core'`,
+    `import type { ${[...used].sort().join(', ')} } from '@dabon-dev/headless-ee-core'`,
     '',
     `export type ${name}Props = BlockProps<${fields}>`,
   ].join('\n')

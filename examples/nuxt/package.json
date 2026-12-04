@@ -13,7 +13,7 @@
     "nuxt": "^4.7.1",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3",
-    "@headless-ee/core": "*",
-    "@headless-ee/vue": "*"
+    "@dabon-dev/headless-ee-core": "^0.1.0",
+    "@dabon-dev/headless-ee-vue": "^0.1.0"
   }
 }

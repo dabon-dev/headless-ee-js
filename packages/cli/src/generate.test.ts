@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Schema } from '@headless-ee/core'
+import type { Schema } from '@dabon-dev/headless-ee-core'
 import { generateTypes, pascal } from './generate'
 import fixture from './__fixtures__/schema.json'
 
@@ -34,7 +34,7 @@ describe('generateTypes', () => {
   })
 
   it('imports only the core types it uses', () => {
-    expect(out).toMatch(/import type \{ Block, Entry, File, GridRow, Related, RichText \} from '@headless-ee\/core'/)
+    expect(out).toMatch(/import type \{ Block, Entry, File, GridRow, Related, RichText \} from '@dabon-dev\/headless-ee-core'/)
   })
 
   it('handles options from other channels, multi-selects and unknown fieldtypes', () => {

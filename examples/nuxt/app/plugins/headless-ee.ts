@@ -1,4 +1,4 @@
-import { HeadlessEE } from '@headless-ee/vue'
+import { HeadlessEE } from '@dabon-dev/headless-ee-vue'
 import { blocks } from '~/blocks'
 
 export default defineNuxtPlugin((nuxtApp) => {

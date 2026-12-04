@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Blocks } from '@headless-ee/vue'
-import type { Block, Entry } from '@headless-ee/core'
+import { Blocks } from '@dabon-dev/headless-ee-vue'
+import type { Block, Entry } from '@dabon-dev/headless-ee-core'
 
 type Page = Entry<string, { page_builder?: Block[] }>
 

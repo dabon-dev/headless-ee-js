@@ -8,10 +8,10 @@ import {
   type PropType,
   type VNode,
 } from 'vue'
-import { blockComponentName, blockTypeFromPath, nearMissBlockTypes, suggestTypes, type Block } from '@headless-ee/core'
+import { blockComponentName, blockTypeFromPath, nearMissBlockTypes, suggestTypes, type Block } from '@dabon-dev/headless-ee-core'
 
 // Moved to core (framework-neutral); re-exported so existing imports keep working
-export { blockComponentName, blockTypeFromPath, inferFieldType, nearMissBlockTypes, suggestTypes } from '@headless-ee/core'
+export { blockComponentName, blockTypeFromPath, inferFieldType, nearMissBlockTypes, suggestTypes } from '@dabon-dev/headless-ee-core'
 
 /** A component that renders one block. It receives the block's `fields` as a prop. */
 export type BlockComponent<TBlock extends Block = Block> = Component<{ fields: TBlock['fields'] }>

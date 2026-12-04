@@ -56,7 +56,7 @@ describe('inferFieldType', () => {
 describe('suggestTypes', () => {
   it('writes a types.ts importing only what it uses', () => {
     const out = suggestTypes({ type: 'gallery', fields: { title: 'x', body: { html: '<p/>' } } })
-    expect(out).toContain("import type { BlockProps, RichText } from '@headless-ee/core'")
+    expect(out).toContain("import type { BlockProps, RichText } from '@dabon-dev/headless-ee-core'")
     expect(out).toContain('export type GalleryProps = BlockProps<{')
     expect(out).toContain('body: RichText | null')
   })

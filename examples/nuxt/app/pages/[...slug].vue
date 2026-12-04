@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Blocks } from '@headless-ee/vue'
-import type { Block, Entry } from '@headless-ee/core'
+import { Blocks } from '@dabon-dev/headless-ee-vue'
+import type { Block, Entry } from '@dabon-dev/headless-ee-core'
 
 // An EE entry with a page builder (the Fluid field from section 2)
 type Page = Entry<string, { page_builder?: Block[] }>
