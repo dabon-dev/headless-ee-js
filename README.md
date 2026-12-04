@@ -16,13 +16,14 @@ npm install -D @dabon-dev/headless-ee-cli   # optional, for codegen
 
 The JSON these packages consume is defined by the add-on's JSON contract (v1).
 
+**New here?** [Getting started](docs/getting-started.md) builds a Nuxt website for your EE content step by step: rendering blocks with your own components, and Live Preview. The EE side (your first block, settings, API token) is in the add-on's Manual, under **Add-Ons → Headless EE → Manual**.
+
 ## Generating types
 
 ```bash
 npx headless-ee codegen --out types/headless-ee.d.ts
 # endpoint/token from --endpoint/--token, the environment, or ./.env:
 # HEADLESS_EE_ENDPOINT / HEADLESS_EE_TOKEN, or NUXT_EE_ENDPOINT / NUXT_EE_TOKEN
-# (in examples/nuxt: npm run codegen)
 ```
 
 Optional. It writes one interface per block (`CardBlock`), Grid row and channel entry, plus `AnyBlock`, `AnyEntry`, `BlockTypes` and `ChannelEntries` maps. It's useful as a reference or to copy from. Most projects type each block in its own `types.ts` instead (see "Adding a block"). Codegen refuses to run if the schema reports content-model errors, such as two block types with the same name.
@@ -74,14 +75,14 @@ It's the same services and ports (3000/3001), so EE's Frontend URLs and Live Pre
 
 ## Adding a block
 
-1. In EE, create the field group (or field) and add it to the Fluid field. Its **short name** is the block type, e.g. `gallery`.
+1. In EE, create the field group (or field) and add it to the Fluid field. Its **short name** is the block type, e.g. `gallery`. (Step by step: "Your first block" in the add-on's Manual.)
 2. Create `examples/nuxt/app/blocks/gallery/` with:
    - `GalleryBlock.vue`: `defineProps<GalleryProps>()` and the markup
    - `types.ts`: `export type GalleryProps = BlockProps<{ … }>`, using the value types from `@dabon-dev/headless-ee-core` (`RichText`, `File`, `GridRow`, `Related`, `MemberRef`, …)
 
 That's it: the folder name registers it (`blocksFromGlob`). Until the component exists, development mode shows a placeholder with these steps and a `types.ts` **inferred from the block's real data**.
 
-`headless-ee codegen` is optional. It prints a full typed snapshot of the schema if you want one (`npm run codegen` writes the gitignored `types/headless-ee.generated.d.ts`).
+`headless-ee codegen` is optional. It writes a full typed snapshot of the schema if you want one (see "Generating types").
 
 ## Development
 

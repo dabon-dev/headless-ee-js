@@ -21,6 +21,6 @@ app.use(HeadlessEE, { blocks, showMissing: import.meta.env.DEV })
 
 Each component receives its block's data as the `fields` prop. In development, a block without a component shows a placeholder with a suggested `types.ts` and a starter component built from the block's real data.
 
-Full docs and an example Nuxt app: [github.com/dabon-dev/headless-ee-js](https://github.com/dabon-dev/headless-ee-js).
+Step-by-step guide for a Nuxt website, full docs and an example app: [github.com/dabon-dev/headless-ee-js](https://github.com/dabon-dev/headless-ee-js) ([Getting started](https://github.com/dabon-dev/headless-ee-js/blob/main/docs/getting-started.md)).
 
 MIT licence. The Headless EE add-on itself is sold separately.
