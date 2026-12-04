@@ -116,6 +116,15 @@ describe('missing block help', () => {
     expect([...used].sort()).toEqual(['MemberRef', 'Related', 'RichText'])
   })
 
+  it('infers the shape of values from third-party fieldtypes that map themselves', () => {
+    const used = new Set<string>()
+    expect(inferFieldType({ type: 'map_point', lat: 51.5, lng: -0.12 }, used)).toBe('{ type: "map_point"; lat: number; lng: number } | null')
+    expect(inferFieldType({ type: 'unsupported', fieldtype: 'x', raw: 'y' }, used)).toBe('Unsupported')
+    expect(suggestTemplate({ type: 'place', fields: { loc: { type: 'map_point', lat: 1, lng: 2 } } })).toContain(
+      "<!-- loc: a 'map_point' value from a third-party fieldtype; render fields.loc here -->",
+    )
+  })
+
   it('describes single-field blocks', () => {
     expect(missingBlockHelp({ type: 'quote', source: 'field' })).toContain('(EE single field)')
   })

@@ -62,7 +62,11 @@ class Generator {
   private fieldsObject(names: string[]): string {
     const props = names
       .filter((name) => this.schema.fields[name])
-      .map((name) => `${prop(name)}: ${this.valueType(this.schema.fields[name], name)}`)
+      .map((name) => {
+        const def = this.schema.fields[name]
+        const doc = def.custom?.description ? `/** ${def.custom.description.replace(/\*\//g, '* /')} */\n  ` : ''
+        return `${doc}${prop(name)}: ${this.valueType(def, name)}`
+      })
 
     return props.length ? `{\n  ${props.join('\n  ')}\n}` : 'Record<string, never>'
   }
@@ -103,7 +107,11 @@ class Generator {
       return `${unionName}[]`
     }
 
-    // notes, third-party fieldtypes: the API returns { type: 'unsupported', ... }
+    // Third-party fieldtype that maps itself and describes its value (headless_ee_schema()).
+    // Unsupported too: that's what the API sends if the fieldtype's mapper fails.
+    if (def.custom?.ts) return `(${def.custom.ts}) | ${this.use('Unsupported')}`
+
+    // notes, other third-party fieldtypes: the API returns { type: 'unsupported', ... }
     return this.use('Unsupported')
   }
 

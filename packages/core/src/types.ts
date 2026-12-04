@@ -67,11 +67,15 @@ export interface GridRow<TFields = Record<string, unknown>> {
   fields: TFields
 }
 
-/** Value of a fieldtype the add-on has no mapper for. */
+/**
+ * Value of a fieldtype the add-on has no mapper for (and that doesn't map itself), or whose
+ * own mapper failed. `raw` is null when the mapper failed; `error` says why.
+ */
 export interface Unsupported {
   type: 'unsupported'
   fieldtype: string
   raw: unknown
+  error?: string
 }
 
 /** A related entry beyond the requested `depth`. */
@@ -167,6 +171,8 @@ export interface SchemaFieldDef {
   limit?: number | null
   /** fluid_field */
   blocks?: Array<{ type: string; source: 'group' | 'field' }>
+  /** Third-party fieldtypes that describe their own value (headless_ee_schema()). */
+  custom?: { ts?: string; description?: string }
 }
 
 export interface Schema {
@@ -181,6 +187,9 @@ export interface Schema {
 }
 
 /** Narrowing helpers. */
+export const isUnsupported = (value: unknown): value is Unsupported =>
+  typeof value === 'object' && value !== null && (value as { type?: unknown }).type === 'unsupported'
+
 export const isEntry = (value: unknown): value is Entry =>
   typeof value === 'object' && value !== null && (value as { type?: unknown }).type === 'entry'
 

@@ -56,6 +56,25 @@ describe('generateTypes', () => {
     expect(res).toContain('who: MemberRef[]')
     expect(res).toContain('loc: Unsupported')
   })
+
+  it('uses the TypeScript a third-party fieldtype gives for its value', () => {
+    const custom: Schema = {
+      ...schema,
+      channels: [{ name: 'places', title: 'Places', url_pattern: null, fields: ['loc'] }],
+      fields: {
+        loc: {
+          fieldtype: 'smart_map',
+          label: 'Location',
+          required: false,
+          custom: { ts: "{ type: 'map_point'; lat: number; lng: number } | null", description: 'A map point' },
+        },
+      },
+      field_groups: {},
+    }
+    const res = generateTypes(custom)
+    expect(res).toContain("/** A map point */\n  loc: ({ type: 'map_point'; lat: number; lng: number } | null) | Unsupported")
+    expect(res).toMatch(/import type \{[^}]*Unsupported[^}]*\}/)
+  })
 })
 
 describe('pascal', () => {

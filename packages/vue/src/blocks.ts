@@ -149,6 +149,8 @@ export function blockComponentName(type: string): string {
   return (/^[0-9]/.test(name) ? `_${name}` : name) + 'Block'
 }
 
+const IDENT = /^[A-Za-z_$][\w$]*$/
+
 /**
  * Best-guess TypeScript for a field value, from what the API returned. Empty values
  * (null, []) can't be inferred and come back as `unknown` with a TODO.
@@ -179,6 +181,14 @@ export function inferFieldType(value: unknown, used: Set<string>, depth = 0): st
     if (obj.type === 'file') return `${use('File')} | null`
     if (obj.type === 'unsupported') return use('Unsupported')
     if ('min' in obj && 'max' in obj) return `${use('Range')} | null`
+    // A third-party fieldtype that maps itself, e.g. { type: 'map_point', lat, lng }
+    if (typeof obj.type === 'string' && depth < 2) {
+      const props = Object.entries(obj).map(([k, v]) => {
+        const key = IDENT.test(k) ? k : JSON.stringify(k)
+        return `${key}: ${k === 'type' ? JSON.stringify(v) : inferFieldType(v, used, depth + 1).replace(/ \| null$/, '')}`
+      })
+      return `{ ${props.join('; ')} } | null`
+    }
   }
 
   return 'unknown'
@@ -203,8 +213,6 @@ export function suggestTypes(block: Pick<Block, 'type' | 'fields'>): string {
     `export type ${name}Props = BlockProps<${fields}>`,
   ].join('\n')
 }
-
-const IDENT = /^[A-Za-z_$][\w$]*$/
 
 /** `fields.title` or `fields['my-field']` (single quotes: it goes inside "…" attributes) */
 function access(base: string, key: string): string {
@@ -269,6 +277,9 @@ function fieldMarkup(key: string, value: unknown, expr: string, indent: string, 
     const obj = value as Record<string, unknown>
     if (typeof obj.html === 'string') {
       return [`${indent}<div v-if="${expr}" v-html="${expr}.html" />`]
+    }
+    if (obj.type !== 'file' && obj.type !== 'unsupported' && typeof obj.type === 'string') {
+      return [`${indent}<!-- ${key}: a '${obj.type}' value from a third-party fieldtype; render ${expr} here -->`]
     }
     if (obj.type === 'file') {
       return [
