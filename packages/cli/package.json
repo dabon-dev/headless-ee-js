@@ -35,7 +35,7 @@
     "prepack": "npm run build"
   },
   "bin": {
-    "headless-ee": "./dist/bin.js"
+    "headless-ee": "dist/bin.js"
   },
   "dependencies": {
     "@dabon-dev/headless-ee-core": "^0.1.0"
