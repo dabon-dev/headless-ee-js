@@ -4,7 +4,8 @@ import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { Block } from '@headless-ee/core'
 import { compileTemplate } from 'vue/compiler-sfc'
-import { Blocks, blockComponentName, blocksFromGlob, defineBlocks, HeadlessEE, inferFieldType, missingBlockHelp, nearMissBlockTypes, suggestTemplate } from './blocks'
+import { Blocks, blocksFromGlob, defineBlocks, HeadlessEE, missingBlockHelp, suggestTemplate } from './blocks'
+import * as vue from './index'
 
 const Card = defineComponent({
   props: { fields: { type: Object, required: true } },
@@ -70,13 +71,6 @@ describe('<Blocks>', () => {
 })
 
 describe('missing block help', () => {
-  it.each([
-    ['gallery', 'GalleryBlock'],
-    ['spec_table', 'SpecTableBlock'],
-    ['call-to-action', 'CallToActionBlock'],
-    ['3d_model', '_3dModelBlock'],
-  ])('%s → %s', (type, name) => expect(blockComponentName(type)).toBe(name))
-
   it('lists types.ts before the component (the component imports it, and registers the block)', () => {
     const help = missingBlockHelp({ type: 'hero', source: 'group', fields: { hero_heading: 'Hi' } })
     expect(help.indexOf('1. <your blocks folder>/hero/types.ts')).toBeGreaterThan(-1)
@@ -104,22 +98,7 @@ describe('missing block help', () => {
     expect(help).not.toContain('defineBlocks')
   })
 
-  it('infers field types from values', () => {
-    const used = new Set<string>()
-    expect(inferFieldType('x', used)).toBe('string | null')
-    expect(inferFieldType({ html: '<p/>' }, used)).toBe('RichText | null')
-    expect(inferFieldType([{ type: 'entry_ref', id: 1 }], used)).toBe('Related[]')
-    expect(inferFieldType([{ id: 1, screen_name: 'a' }], used)).toBe('MemberRef[]')
-    expect(inferFieldType(['a'], used)).toBe('string[]')
-    expect(inferFieldType(true, used)).toBe('boolean')
-    expect(inferFieldType(null, used)).toContain('unknown')
-    expect([...used].sort()).toEqual(['MemberRef', 'Related', 'RichText'])
-  })
-
-  it('infers the shape of values from third-party fieldtypes that map themselves', () => {
-    const used = new Set<string>()
-    expect(inferFieldType({ type: 'map_point', lat: 51.5, lng: -0.12 }, used)).toBe('{ type: "map_point"; lat: number; lng: number } | null')
-    expect(inferFieldType({ type: 'unsupported', fieldtype: 'x', raw: 'y' }, used)).toBe('Unsupported')
+  it('comments on values from third-party fieldtypes in the starter template', () => {
     expect(suggestTemplate({ type: 'place', fields: { loc: { type: 'map_point', lat: 1, lng: 2 } } })).toContain(
       "<!-- loc: a 'map_point' value from a third-party fieldtype; render fields.loc here -->",
     )
@@ -127,6 +106,14 @@ describe('missing block help', () => {
 
   it('describes single-field blocks', () => {
     expect(missingBlockHelp({ type: 'quote', source: 'field' })).toContain('(EE single field)')
+  })
+})
+
+describe('re-exports', () => {
+  it('keeps the helpers that moved to core importable from the Vue package', () => {
+    for (const name of ['blockComponentName', 'blockTypeFromPath', 'inferFieldType', 'nearMissBlockTypes', 'suggestTypes']) {
+      expect(typeof (vue as Record<string, unknown>)[name]).toBe('function')
+    }
   })
 })
 
@@ -200,17 +187,6 @@ describe('suggestTemplate', () => {
 })
 
 describe('near-miss folder names', () => {
-  it.each([
-    ['faq_list', ['faq-list'], ['faq-list']],
-    ['faq_list', ['FaqList', 'hero'], ['FaqList']],
-    ['faq_list', ['faqList'], ['faqList']],
-    ['faq_list', ['FaqListBlock'], ['FaqListBlock']],
-    ['faq_list', ['faq', 'list', 'faq_lists'], []],
-    ['hero', ['hero'], []], // an exact match isn't a near miss
-  ])('%s with %j → %j', (type, registered, expected) => {
-    expect(nearMissBlockTypes(type, registered)).toEqual(expected)
-  })
-
   it('leads the help with the rename', () => {
     const help = missingBlockHelp({ type: 'faq_list', source: 'group', fields: {} }, ['hero', 'faq-list'])
     const lines = help.split('\n')

@@ -1,3 +1,5 @@
 export * from './types'
 export { createClient, buildUrl, HeadlessEEError } from './client'
 export type { ClientOptions, EntryOptions, ListOptions, HeadlessEEClient } from './client'
+export { blockComponentName, blockTypeFromPath, inferFieldType, nearMissBlockTypes, suggestTypes } from './blocks'
+export { frameAncestorsPolicy, previewToken } from './preview'
