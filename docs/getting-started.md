@@ -76,6 +76,14 @@ Run npm commands with `docker compose exec nuxt npm <command>`, and see Nuxt's o
 docker compose exec nuxt npm install @dabon-dev/headless-ee-core @dabon-dev/headless-ee-vue
 ```
 
+and TypeScript **5**, which Vue needs to read the block types you'll import from `types.ts` (step 5):
+
+```bash
+docker compose exec nuxt npm install -D typescript@^5
+```
+
+> **Not TypeScript 7.** A plain `npm install -D typescript` currently installs version 7, which doesn't provide the API Vue's compiler uses. Your block then fails with *"Failed to load TypeScript"* or *"No fs option provided to `compileScript`"*. Installing `typescript@^5` fixes both.
+
 ## 3. Connect it to EE
 
 Two values connect the site to EE:
