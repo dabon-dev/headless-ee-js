@@ -326,8 +326,6 @@ export function missingBlockHelp(block: Pick<Block, 'type' | 'source'> & { field
     '     </script>',
     '',
     ...pad(template),
-    '',
-    `The "${block.type}" folder name registers it (blocksFromGlob). Using defineBlocks instead? Add: ${IDENT.test(block.type) ? block.type : JSON.stringify(block.type)}: ${component},`,
   ].join('\n')
 }
 

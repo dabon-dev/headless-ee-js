@@ -101,7 +101,7 @@ describe('missing block help', () => {
     expect(help).toContain("import type { BlockProps, File, GridRow } from '@headless-ee/core'")
     expect(help).toContain('gallery_image: File | null')
     expect(help).toContain('caption: string | null')
-    expect(help).toContain('gallery: GalleryBlock,')
+    expect(help).not.toContain('defineBlocks')
   })
 
   it('infers field types from values', () => {
@@ -116,8 +116,7 @@ describe('missing block help', () => {
     expect([...used].sort()).toEqual(['MemberRef', 'Related', 'RichText'])
   })
 
-  it('quotes registry keys that are not valid identifiers', () => {
-    expect(missingBlockHelp({ type: 'call-to-action', source: 'field' })).toContain('"call-to-action": CallToActionBlock,')
+  it('describes single-field blocks', () => {
     expect(missingBlockHelp({ type: 'quote', source: 'field' })).toContain('(EE single field)')
   })
 })
