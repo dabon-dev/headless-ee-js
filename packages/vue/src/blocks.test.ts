@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { Block } from '@headless-ee/core'
 import { compileTemplate } from 'vue/compiler-sfc'
-import { Blocks, blockComponentName, blocksFromGlob, defineBlocks, HeadlessEE, inferFieldType, missingBlockHelp, suggestTemplate } from './blocks'
+import { Blocks, blockComponentName, blocksFromGlob, defineBlocks, HeadlessEE, inferFieldType, missingBlockHelp, nearMissBlockTypes, suggestTemplate } from './blocks'
 
 const Card = defineComponent({
   props: { fields: { type: Object, required: true } },
@@ -187,5 +187,40 @@ describe('suggestTemplate', () => {
     const source = suggestTemplate({ type: 'x', fields }).replace(/^<template>\n|\n<\/template>$/g, '')
     const result = compileTemplate({ source, filename: 'XBlock.vue', id: 'x' })
     expect(result.errors).toEqual([])
+  })
+})
+
+describe('near-miss folder names', () => {
+  it.each([
+    ['faq_list', ['faq-list'], ['faq-list']],
+    ['faq_list', ['FaqList', 'hero'], ['FaqList']],
+    ['faq_list', ['faqList'], ['faqList']],
+    ['faq_list', ['FaqListBlock'], ['FaqListBlock']],
+    ['faq_list', ['faq', 'list', 'faq_lists'], []],
+    ['hero', ['hero'], []], // an exact match isn't a near miss
+  ])('%s with %j → %j', (type, registered, expected) => {
+    expect(nearMissBlockTypes(type, registered)).toEqual(expected)
+  })
+
+  it('leads the help with the rename', () => {
+    const help = missingBlockHelp({ type: 'faq_list', source: 'group', fields: {} }, ['hero', 'faq-list'])
+    const lines = help.split('\n')
+    expect(lines[2]).toBe('⚠ Found a "faq-list" folder, but this block\'s type is "faq_list". Folder names must match the EE short name exactly: rename faq-list/ to faq_list/.')
+  })
+
+  it('says nothing extra when no folder is close', () => {
+    expect(missingBlockHelp({ type: 'faq_list', source: 'group' }, ['hero'])).not.toContain('⚠')
+  })
+
+  it('shows the rename in the rendered placeholder', () => {
+    const FaqList = defineComponent({ render: () => null })
+    const wrapper = mount(Blocks, {
+      props: {
+        blocks: [{ id: 'b9', type: 'faq_list', source: 'group', fields: {} }],
+        registry: { 'faq-list': FaqList },
+        showMissing: true,
+      },
+    })
+    expect(wrapper.find('[data-block-missing="faq_list"]').text()).toContain('rename faq-list/ to faq_list/')
   })
 })

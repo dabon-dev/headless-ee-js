@@ -133,7 +133,7 @@ export const Blocks = defineComponent({
         if (slots.missing) {
           return h('div', { key: block.id, 'data-block-missing': block.type }, slots.missing({ block }))
         }
-        return showMissing ? missingPlaceholder(block) : null
+        return showMissing ? missingPlaceholder(block, Object.keys(registry)) : null
       })
     }
   },
@@ -298,7 +298,25 @@ export function suggestTemplate(block: Pick<Block, 'type' | 'fields'>): string {
 }
 
 /** Step-by-step fix for a block type without a component (shown in development). */
-export function missingBlockHelp(block: Pick<Block, 'type' | 'source'> & { fields?: unknown }): string {
+/** "FAQ-List", "faq_list", "faqList" → "faqlist" (for spotting near-miss folder names) */
+function looseName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+/**
+ * Registered block types that are almost `type`: same letters and digits, ignoring case,
+ * dashes and underscores (and a trailing "Block"), e.g. a "faq-list" folder for "faq_list".
+ */
+export function nearMissBlockTypes(type: string, registered: string[]): string[] {
+  const target = looseName(type)
+  return registered.filter((key) => key !== type && [looseName(key), looseName(key).replace(/block$/, '')].includes(target))
+}
+
+export function missingBlockHelp(
+  block: Pick<Block, 'type' | 'source'> & { fields?: unknown },
+  registered: string[] = [],
+): string {
+  const nearMisses = nearMissBlockTypes(block.type, registered)
   const component = blockComponentName(block.type)
   const name = component.replace(/Block$/, '')
   const kind = block.source === 'field' ? 'single field' : 'field group'
@@ -309,8 +327,14 @@ export function missingBlockHelp(block: Pick<Block, 'type' | 'source'> & { field
   const template = suggestTemplate({ type: block.type, fields })
   const pad = (text: string) => text.split('\n').map((l) => (l ? '     ' + l : l))
 
+  // A folder that's nearly right is the likely cause: say that first
+  const rename = nearMisses.map(
+    (key) => `⚠ Found a "${key}" folder, but this block's type is "${block.type}". Folder names must match the EE short name exactly: rename ${key}/ to ${block.type}/.`,
+  )
+
   return [
     `Headless EE: no component for block type "${block.type}" (EE ${kind}).`,
+    ...(rename.length ? ['', ...rename] : []),
     '',
     `Your component receives this block's data as the \`fields\` prop${fieldList ? `: ${fieldList}` : ''}.`,
     `Create a "${block.type}" folder in your blocks folder (e.g. app/blocks/${block.type}/ in Nuxt) with two files, in this order.`,
@@ -331,8 +355,8 @@ export function missingBlockHelp(block: Pick<Block, 'type' | 'source'> & { field
 
 const warned = new Set<string>()
 
-function missingPlaceholder(block: Block): VNode {
-  const help = missingBlockHelp(block)
+function missingPlaceholder(block: Block, registered: string[]): VNode {
+  const help = missingBlockHelp(block, registered)
 
   // Once per type, so it's noticed even if the placeholder is off-screen
   if (!warned.has(block.type)) {
