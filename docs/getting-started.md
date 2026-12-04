@@ -101,7 +101,7 @@ Keep the `ACT` number from your own Endpoint. Addresses a **browser** opens are 
 
 Nuxt's `.gitignore` already keeps `.env` out of git.
 
-**2. Declare them in `nuxt.config.ts`.** Replace the whole file with:
+**2. Declare them in `nuxt.config.ts`.** Replace the whole file with the following. The two keys must be **inside** `runtimeConfig`: Nuxt only fills `runtimeConfig` keys from `.env`.
 
 ```ts
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -125,7 +125,7 @@ Create **`server/utils/headless-ee.ts`**, a shared client for your server routes
 
 ```ts
 import { createClient, HeadlessEEError, type HeadlessEEClient } from '@dabon-dev/headless-ee-core'
-import type { H3Event } from 'h3'
+import { isError, type H3Event } from 'h3'
 
 let client: HeadlessEEClient | undefined
 
@@ -133,6 +133,12 @@ let client: HeadlessEEClient | undefined
 export function useEE(event: H3Event): HeadlessEEClient {
   if (!client) {
     const { eeEndpoint, eeToken } = useRuntimeConfig(event)
+    if (!eeEndpoint || !eeToken) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: 'NUXT_EE_ENDPOINT or NUXT_EE_TOKEN is empty: check .env, and that eeEndpoint and eeToken are inside runtimeConfig in nuxt.config.ts',
+      })
+    }
     client = createClient({ endpoint: eeEndpoint, token: eeToken })
   }
   return client
@@ -143,6 +149,11 @@ export function toH3Error(error: unknown) {
   if (error instanceof HeadlessEEError) {
     return createError({ statusCode: error.status, statusMessage: error.message })
   }
+  if (isError(error)) {
+    return error // already an HTTP error, e.g. from useEE()
+  }
+  // EE couldn't be reached: the real cause (e.g. "connect ECONNREFUSED") goes to the server log
+  console.error('Headless EE request failed:', error)
   return createError({ statusCode: 502, statusMessage: 'Headless EE request failed' })
 }
 ```
@@ -164,7 +175,13 @@ export default defineEventHandler(async (event) => {
 
 **http://localhost:3000/api/resolve?path=/**
 
-You should see your Home entry as JSON, without needing a token in the browser: your Nuxt server added it. A **502 "Headless EE request failed"** means Nuxt can't reach EE: check `NUXT_EE_ENDPOINT` (step 3) and that you restarted. The page at `http://localhost:3000/` still shows the welcome screen; that's next.
+You should see your Home entry as JSON, without needing a token in the browser: your Nuxt server added it. If something's wrong, the error says what:
+
+- **500 "NUXT_EE_ENDPOINT or NUXT_EE_TOKEN is empty"**: the values aren't reaching Nuxt. Check `.env`, and that `eeEndpoint` and `eeToken` are **inside** `runtimeConfig: { }` in `nuxt.config.ts`.
+- **502 "Headless EE request failed"**: Nuxt can't reach EE. The real cause is in `docker compose logs nuxt`. Usually `NUXT_EE_ENDPOINT` is wrong, e.g. `localhost:8000` instead of `app` (step 3).
+- **401**: the token is wrong. **404**: no entry at that path.
+
+After changing `.env`, run `docker compose restart`. The page at `http://localhost:3000/` still shows the welcome screen; that's next.
 
 ## 5. Render your first block
 
